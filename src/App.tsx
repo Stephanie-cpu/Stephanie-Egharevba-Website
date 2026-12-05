@@ -1644,7 +1644,7 @@ export default function App() {
                       ref={webinarIframeRef}
                       width="560"
                       height="315"
-                      src="https://www.youtube.com/embed/MYnNpJC-I9c?si=bUzxLV39P4lKyXX1&enablejsapi=1&rel=0"
+                      src="https://www.youtube.com/embed/qXBhHzLhYRg?si=clJOnxnZ6tzpebYF&enablejsapi=1&rel=0"
                       title="YouTube video player"
                       frameBorder="0"
                       allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share"
@@ -1667,7 +1667,7 @@ export default function App() {
                     <button
                       type="button"
                       onClick={handlePlayWebinarVideo}
-                      aria-label="Play webinar video: A Blueprint for Industry Success"
+                      aria-label="Play webinar video"
                       aria-hidden={isWebinarVideoPlaying ? 'true' : undefined}
                       tabIndex={isWebinarVideoPlaying ? -1 : 0}
                       className={`absolute inset-0 z-10 w-full h-full flex items-center justify-center bg-black/5 hover:bg-black/15 transition-all duration-500 ease-out cursor-pointer focus:outline-none ${
