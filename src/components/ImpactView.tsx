@@ -9,6 +9,7 @@ import {
   X,
 } from 'lucide-react';
 import { RECOMMENDATIONS_DATA, RecommendationItem, PageId } from '../data/portfolioData';
+import { useScrambleTitle } from '../lib/scrambleText';
 
 interface ImpactViewProps {
   onNavigate: (page: PageId) => void;
@@ -181,6 +182,8 @@ export function ImpactView({ onNavigate, reduceMotion = false }: ImpactViewProps
     );
   }, [useStaticGrid, filteredRecommendations]);
 
+  useScrambleTitle('#impact-title', !reduceMotion, 0.75);
+
   return (
     <motion.div
       key="page-impact"
@@ -194,7 +197,9 @@ export function ImpactView({ onNavigate, reduceMotion = false }: ImpactViewProps
       <section className="max-w-[1160px] mx-auto px-4 sm:px-6 pt-10 sm:pt-14 pb-4 text-center space-y-4">
         <h1 className="text-3xl sm:text-4xl md:text-[42px] font-display font-bold tracking-tight leading-tight">
           <span className="text-[#737373] dark:text-neutral-500">Trusted by </span>
-          <span className="text-[#141413]">Leaders</span>
+          <span id="impact-title" className="text-[#141413]">
+            Leaders
+          </span>
         </h1>
 
         <div

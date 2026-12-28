@@ -3,6 +3,7 @@ import { motion, AnimatePresence } from 'motion/react';
 import { ArrowUpRight, BookOpen, Check, X } from 'lucide-react';
 import { STEPHANIE_BOOKS, BookItem, PageId } from '../data/portfolioData';
 import { BookMockup } from './BookMockup';
+import { useScrambleTitle } from '../lib/scrambleText';
 
 interface BooksViewProps {
   onNavigate?: (page: PageId) => void;
@@ -19,6 +20,7 @@ function formatTagLabel(tag: string): string {
 
 export function BooksView({ reduceMotion = false }: BooksViewProps) {
   const [previewBook, setPreviewBook] = useState<BookItem | null>(null);
+  useScrambleTitle('#books-title', !reduceMotion, 0.8);
 
   const handleClosePreview = useCallback(() => {
     setPreviewBook(null);
@@ -43,7 +45,10 @@ export function BooksView({ reduceMotion = false }: BooksViewProps) {
       className="max-w-[1160px] mx-auto px-4 sm:px-6 py-10 sm:py-16 space-y-10 sm:space-y-12"
     >
       <header className="border-b border-[#E6E4DD] pb-6">
-        <h1 className="text-3xl sm:text-4xl md:text-5xl font-display font-bold tracking-tight text-[#141413]">
+        <h1
+          id="books-title"
+          className="text-3xl sm:text-4xl md:text-5xl font-display font-bold tracking-tight text-[#141413]"
+        >
           Books &amp; Toolkits
         </h1>
       </header>

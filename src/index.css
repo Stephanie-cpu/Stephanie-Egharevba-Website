@@ -373,6 +373,10 @@ html[data-theme="contrast"] .impact-active-pill {
   font-variant-numeric: tabular-nums;
 }
 
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+
 /* Universal WCAG 2.4.7 Focus Visible & WCAG 2.4.13 Focus Appearance Rings */
 *:focus-visible {
   outline: 2px solid #141413 !important;

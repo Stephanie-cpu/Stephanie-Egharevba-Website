@@ -57,6 +57,8 @@ import type {
   CmsArticleRecord,
 } from './types/cms';
 import { downloadSpeakerMediaKitOnePager } from './lib/mediaKitDownload';
+import { ScrambleOnMount } from './lib/scrambleText';
+import { curtains, wipe } from './lib/curtains';
 import { CmsPortalView } from './components/CmsPortalView';
 import { db } from './lib/firebase';
 
@@ -660,25 +662,40 @@ export default function App() {
   }, []);
 
   const navigateTo = (page: PageId) => {
-    setActivePage(page);
-    setMobileMenuOpen(false);
-    window.scrollTo({ top: 0, behavior: a11yPrefs.reduceMotion ? 'auto' : 'smooth' });
-    const routeMap: Record<PageId, string> = {
-      overview: '/',
-      cv: '/cv',
-      work: '/work',
-      speaking: '/speaking',
-      books: '/books',
-      blog: '/blog',
-      gallery: '/gallery',
-      contact: '/enquiries',
-      impact: '/impact',
-      cms: '/cms',
+    const commitUpdate = () => {
+      setActivePage(page);
+      setMobileMenuOpen(false);
+      window.scrollTo({ top: 0, behavior: 'auto' });
+      const routeMap: Record<PageId, string> = {
+        overview: '/',
+        cv: '/cv',
+        work: '/work',
+        speaking: '/speaking',
+        books: '/books',
+        blog: '/blog',
+        gallery: '/gallery',
+        contact: '/enquiries',
+        impact: '/impact',
+        cms: '/cms',
+      };
+      const targetPath = routeMap[page] || '/';
+      if (typeof window !== 'undefined' && window.location.pathname !== targetPath) {
+        window.history.pushState({ page }, '', targetPath);
+      }
     };
-    const targetPath = routeMap[page] || '/';
-    if (typeof window !== 'undefined' && window.location.pathname !== targetPath) {
-      window.history.pushState({ page }, '', targetPath);
+
+    if (page === activePage || prefersReduced) {
+      commitUpdate();
+      return;
     }
+
+    setMobileMenuOpen(false);
+    void curtains(
+      async () => {
+        commitUpdate();
+      },
+      { effect: wipe({ direction: 'left', angle: 12 }) }
+    );
   };
 
   const handleInquireWithContext = (
@@ -1041,7 +1058,6 @@ export default function App() {
 
       {/* Main Content (With top padding to offset the fixed navbar) */}
       <main id="main-content" className="flex-1 pt-[72px]">
-        <AnimatePresence mode="wait">
           {/* ================================================================= */}
           {/* PAGE 1: HOME (EXECUTIVE EDITORIAL HERO - AEONIK TRIAL)            */}
           {/* ================================================================= */}
@@ -1076,6 +1092,11 @@ export default function App() {
                         </motion.p>
 
                         {/* 2. Single Page-Level H1 with Keyword-Rich Role Subtitle */}
+                        <ScrambleOnMount
+                          selector="#title"
+                          duration={1}
+                          enabled={!prefersReduced && !showPreloader}
+                        />
                         <motion.h1
                           initial={{ opacity: 0, y: 16 }}
                           animate={{ opacity: 1, y: 0 }}
@@ -1085,7 +1106,7 @@ export default function App() {
                             fontSize: 'clamp(2.35rem, 6.5vw, 4rem)',
                           }}
                         >
-                          <span>Stephanie Egharevba</span>
+                          <span id="title">Stephanie Egharevba</span>
                           <span className="block text-base sm:text-xl lg:text-2xl font-sans font-medium tracking-[-0.01em] text-[#94A3B8] mt-2.5 leading-snug">
                             Digital Accessibility Consultant &amp; WCAG Strategist
                           </span>
@@ -1944,7 +1965,6 @@ export default function App() {
               />
             </motion.div>
           )}
-        </AnimatePresence>
       </main>
 
       {/* NDPA & GDPR Cookie / Privacy Consent Banner */}

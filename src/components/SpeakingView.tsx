@@ -10,6 +10,7 @@ import {
   ServicePillarItem,
 } from '../data/portfolioData';
 import { FilterTabs } from './FilterTabs';
+import { useScrambleTitle } from '../lib/scrambleText';
 
 interface SpeakingViewProps {
   selectedSpeakingFormat: 'All' | SpeakingEngagement['format'];
@@ -32,6 +33,7 @@ export function SpeakingView({
   reduceMotion = false,
 }: SpeakingViewProps) {
   const [activeVideoIdx, setActiveVideoIdx] = useState(0);
+  useScrambleTitle('#speaking-title', !reduceMotion, 0.8);
 
   const activeVideo = SPEAKING_VIDEOS[activeVideoIdx] || SPEAKING_VIDEOS[0];
 
@@ -56,7 +58,10 @@ export function SpeakingView({
     >
       {/* Header */}
       <header className="flex flex-col sm:flex-row sm:items-end justify-between gap-5 border-b border-[#E6E4DD] pb-6">
-        <h1 className="text-3xl sm:text-4xl md:text-5xl font-display font-bold tracking-tight text-[#141413]">
+        <h1
+          id="speaking-title"
+          className="text-3xl sm:text-4xl md:text-5xl font-display font-bold tracking-tight text-[#141413]"
+        >
           Speaking &amp; Press
         </h1>
 

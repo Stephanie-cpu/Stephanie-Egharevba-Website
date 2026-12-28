@@ -9,17 +9,15 @@ import {
   FileText,
   Film,
   Grid,
-  Pause,
-  Play,
   X
 } from 'lucide-react';
 import { downloadSpeakerMediaKitOnePager } from '../lib/mediaKitDownload';
 import {
   ALL_KINETIC_PHOTOS,
-  KINETIC_ADVISORY_PHOTOS,
-  KINETIC_STAGE_PHOTOS,
   KineticGalleryItem
 } from '../data/portfolioData';
+import { Gallery, barrel } from './Gallery';
+import { useScrambleTitle } from '../lib/scrambleText';
 
 interface PhotoGalleryPressKitProps {
   onNavigateToCV?: () => void;
@@ -37,21 +35,13 @@ const OFFICIAL_HTML_BACKLINK = `<p><strong>Stephanie Egharevba</strong>: Digital
 export const PhotoGalleryPressKit: React.FC<PhotoGalleryPressKitProps> = ({
   reduceMotion = false
 }) => {
-  const [isAnimationPaused, setIsAnimationPaused] = useState<boolean>(() => {
-    if (typeof window === 'undefined') return false;
-    try {
-      const saved = localStorage.getItem('stephanie_gallery_paused_v1');
-      return saved ? JSON.parse(saved) : false;
-    } catch {
-      return false;
-    }
-  });
-
-  const [viewMode, setViewMode] = useState<'kinetic' | 'grid'>('kinetic');
+  const [viewMode, setViewMode] = useState<'barrel' | 'grid'>('barrel');
   const [selectedPhoto, setSelectedPhoto] = useState<KineticGalleryItem | null>(null);
   const [copiedBio, setCopiedBio] = useState<boolean>(false);
   const [copiedHtml, setCopiedHtml] = useState<boolean>(false);
   const [downloadedKit, setDownloadedKit] = useState<boolean>(false);
+
+  useScrambleTitle('#gallery-title', !reduceMotion, 0.8);
 
   const handleDownloadOnePager = () => {
     downloadSpeakerMediaKitOnePager();
@@ -60,18 +50,6 @@ export const PhotoGalleryPressKit: React.FC<PhotoGalleryPressKitProps> = ({
   };
 
   const allPhotos: KineticGalleryItem[] = ALL_KINETIC_PHOTOS;
-
-  const toggleAnimationPlayPause = () => {
-    setIsAnimationPaused((prev) => {
-      const next = !prev;
-      try {
-        localStorage.setItem('stephanie_gallery_paused_v1', JSON.stringify(next));
-      } catch {
-        // ignore
-      }
-      return next;
-    });
-  };
 
   useEffect(() => {
     if (!selectedPhoto) return;
@@ -94,17 +72,15 @@ export const PhotoGalleryPressKit: React.FC<PhotoGalleryPressKitProps> = ({
     return () => window.removeEventListener('keydown', handleKeyDown);
   }, [selectedPhoto, allPhotos]);
 
-  const track1Items = [...KINETIC_STAGE_PHOTOS, ...KINETIC_STAGE_PHOTOS];
-  const track2Items = [...KINETIC_ADVISORY_PHOTOS, ...KINETIC_ADVISORY_PHOTOS];
-
-  const shouldPauseMotion = isAnimationPaused || reduceMotion;
-
   return (
     <div className="space-y-12">
       {/* Controls Bar + H1 */}
       <div className="flex flex-wrap items-end justify-between gap-4 border-b border-[#E6E4DD] pb-6">
         <div>
-          <h1 className="text-2xl sm:text-3xl font-display font-bold tracking-tight text-[#141413]">
+          <h1
+            id="gallery-title"
+            className="text-2xl sm:text-3xl font-display font-bold tracking-tight text-[#141413]"
+          >
             Speaker Media Kit &amp; Press Gallery
           </h1>
         </div>
@@ -127,45 +103,20 @@ export const PhotoGalleryPressKit: React.FC<PhotoGalleryPressKitProps> = ({
               </>
             )}
           </button>
-          {viewMode === 'kinetic' && (
-            <button
-              type="button"
-              onClick={toggleAnimationPlayPause}
-              aria-pressed={isAnimationPaused}
-              aria-label={isAnimationPaused ? 'Play gallery animation' : 'Pause gallery animation'}
-              className={`px-3.5 py-2 rounded-xl text-xs font-semibold flex items-center gap-2 border transition-all cursor-pointer ${
-                isAnimationPaused
-                  ? 'bg-[#141413] text-white border-[#141413]'
-                  : 'bg-white text-[#141413] border-[#E6E4DD] hover:border-[#141413]'
-              }`}
-            >
-              {isAnimationPaused ? (
-                <>
-                  <Play className="w-3.5 h-3.5 fill-current" />
-                  <span>Play</span>
-                </>
-              ) : (
-                <>
-                  <Pause className="w-3.5 h-3.5" />
-                  <span>Pause</span>
-                </>
-              )}
-            </button>
-          )}
 
           <div className="flex items-center p-1 bg-[#F2EFE9] border border-[#E6E4DD] rounded-xl">
             <button
               type="button"
-              onClick={() => setViewMode('kinetic')}
-              aria-label="Kinetic motion view"
+              onClick={() => setViewMode('barrel')}
+              aria-label="3D Barrel showcase view"
               className={`px-3 py-1.5 text-xs font-medium rounded-lg transition-colors cursor-pointer flex items-center gap-1.5 ${
-                viewMode === 'kinetic'
+                viewMode === 'barrel'
                   ? 'bg-white text-[#141413] font-semibold shadow-xs'
                   : 'text-[#575652]'
               }`}
             >
               <Film className="w-3.5 h-3.5" />
-              <span>Motion</span>
+              <span>Barrel</span>
             </button>
 
             <button
@@ -185,87 +136,25 @@ export const PhotoGalleryPressKit: React.FC<PhotoGalleryPressKitProps> = ({
         </div>
       </div>
 
-      {/* Pure Photo Gallery with Descriptive Alt Text */}
-      {viewMode === 'kinetic' ? (
-        <div className="space-y-6 overflow-hidden">
-          {/* Track 1: Glides Left */}
-          <div
-            className="relative overflow-x-auto sm:overflow-hidden select-none"
-            tabIndex={0}
-            role="region"
-            aria-label="Keynote Stage Photography Track"
-          >
-            <div
-              className={`flex gap-4 sm:gap-5 items-stretch ${
-                shouldPauseMotion ? 'marquee-paused' : 'animate-marquee'
-              }`}
-            >
-              {track1Items.map((photo, idx) => (
-                <div
-                  key={`${photo.id}-${idx}`}
-                  onClick={() => setSelectedPhoto(photo)}
-                  role="button"
-                  tabIndex={0}
-                  aria-label={photo.title}
-                  onKeyDown={(e) => {
-                    if (e.key === 'Enter' || e.key === ' ') {
-                      e.preventDefault();
-                      setSelectedPhoto(photo);
-                    }
-                  }}
-                  className="group relative w-[290px] sm:w-[370px] lg:w-[430px] h-[250px] sm:h-[290px] rounded-2xl overflow-hidden bg-[#FAF9F6] border border-[#E6E4DD] shrink-0 cursor-pointer"
-                >
-                  <img
-                    src={photo.src}
-                    alt={photo.caption || photo.title}
-                    loading="lazy"
-                    referrerPolicy="no-referrer"
-                    className="w-full h-full object-cover object-top transition-transform duration-500 ease-out group-hover:scale-105"
-                  />
-                </div>
-              ))}
-            </div>
-          </div>
-
-          {/* Track 2: Glides Right */}
-          <div
-            className="relative overflow-x-auto sm:overflow-hidden select-none"
-            tabIndex={0}
-            role="region"
-            aria-label="WCAG Advisory & Portraits Track"
-          >
-            <div
-              className={`flex gap-4 sm:gap-5 items-stretch ${
-                shouldPauseMotion ? 'marquee-paused' : 'animate-marquee-reverse'
-              }`}
-            >
-              {track2Items.map((photo, idx) => (
-                <div
-                  key={`${photo.id}-${idx}`}
-                  onClick={() => setSelectedPhoto(photo)}
-                  role="button"
-                  tabIndex={0}
-                  aria-label={photo.title}
-                  onKeyDown={(e) => {
-                    if (e.key === 'Enter' || e.key === ' ') {
-                      e.preventDefault();
-                      setSelectedPhoto(photo);
-                    }
-                  }}
-                  className="group relative w-[290px] sm:w-[370px] lg:w-[430px] h-[250px] sm:h-[290px] rounded-2xl overflow-hidden bg-[#FAF9F6] border border-[#E6E4DD] shrink-0 cursor-pointer"
-                >
-                  <img
-                    src={photo.src}
-                    alt={photo.caption || photo.title}
-                    loading="lazy"
-                    referrerPolicy="no-referrer"
-                    className="w-full h-full object-cover object-top transition-transform duration-500 ease-out group-hover:scale-105"
-                  />
-                </div>
-              ))}
-            </div>
-          </div>
-        </div>
+      {/* Pure Photo Gallery with 3D Barrel Arrangement or Grid */}
+      {viewMode === 'barrel' ? (
+        <Gallery
+          arrange={barrel()}
+          aria-label="Stephanie Egharevba Press & Stage Collection"
+          reduceMotion={reduceMotion}
+        >
+          {allPhotos.map((photo) => (
+            <Gallery.Image
+              key={photo.id}
+              src={photo.src}
+              alt={photo.caption || photo.title}
+              caption={photo.title}
+              width={1200}
+              height={900}
+              onClick={() => setSelectedPhoto(photo)}
+            />
+          ))}
+        </Gallery>
       ) : (
         /* Static Grid View */
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5">
