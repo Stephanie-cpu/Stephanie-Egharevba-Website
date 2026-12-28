@@ -67,17 +67,12 @@ export const AccessibilitySandbox: React.FC = () => {
   return (
     <section aria-labelledby="sandbox-heading" className="space-y-5">
       <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
-        <div className="space-y-1">
-          <div className="font-mono text-xs uppercase tracking-wider text-[#575652]">
-            LIVE TOOL
-          </div>
-          <h2
-            id="sandbox-heading"
-            className="text-2xl sm:text-3xl font-display font-bold tracking-tight text-[#141413]"
-          >
-            WCAG Contrast Tester
-          </h2>
-        </div>
+        <h2
+          id="sandbox-heading"
+          className="text-xl sm:text-2xl font-display font-bold tracking-tight text-[#141413]"
+        >
+          WCAG Contrast Tester
+        </h2>
 
         <div className="flex flex-wrap items-center gap-2">
           {PRESETS.map((preset) => {

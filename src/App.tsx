@@ -1,27 +1,16 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { AnimatePresence, motion, useReducedMotion } from 'motion/react';
 import {
-  AlertCircle,
   ArrowRight,
   ArrowUpRight,
   BookOpen,
   Calendar,
   Check,
-  CheckCircle2,
-  ChevronDown,
-  Copy,
-  Download,
-  Eye,
-  FileText,
   Instagram,
   Linkedin,
   Mail,
-  MapPin,
   Mic,
-  Phone,
   Play,
-  Send,
-  ShieldCheck,
   X,
 } from 'lucide-react';
 import {
@@ -40,15 +29,12 @@ import {
   PageId,
   ProjectCategory,
   ProjectItem,
-  PUBLICATIONS_AND_FEATURES,
-  SPEAKING_AND_WRITING,
-  SPEAKING_VIDEOS,
   SpeakingEngagement,
   STEPHANIE_BOOKS,
   STEPHANIE_PORTRAITS,
 } from './data/portfolioData';
 import { BookMockup } from './components/BookMockup';
-import { AccessibilitySandbox } from './components/AccessibilitySandbox';
+import { WorkView } from './components/WorkView';
 import { EditorialPreloader } from './components/EditorialPreloader';
 import { SpeakingReaderModal } from './components/ProjectModals';
 import { PhotoGalleryPressKit } from './components/PhotoGalleryPressKit';
@@ -58,7 +44,9 @@ import NavigationDrawer from './components/NavigationDrawer';
 import SocialMarqueeFooter from './components/SocialMarqueeFooter';
 import MyImpactSection from './components/MyImpactSection';
 import { ImpactView } from './components/ImpactView';
-import { FilterTabs } from './components/FilterTabs';
+import { BooksView } from './components/BooksView';
+import { SpeakingView } from './components/SpeakingView';
+import { ContactView } from './components/ContactView';
 import {
   FloatingAccessibilityWidget,
   AccessibilityPreferences,
@@ -231,7 +219,6 @@ export default function App() {
       ? cat
       : 'All';
   });
-  const [expandedWorkProjectId, setExpandedWorkProjectId] = useState<string | null>(null);
 
   // Speaking page filter (URL query-synced)
   const [selectedSpeakingFormat, setSelectedSpeakingFormat] = useState<
@@ -270,17 +257,12 @@ export default function App() {
   const [touchedFields, setTouchedFields] = useState<Record<string, boolean>>({});
   const [isSubmittingEnquiry, setIsSubmittingEnquiry] = useState(false);
   const [submittedInquiry, setSubmittedInquiry] = useState<SavedInquiry | null>(null);
-  const [copiedEmailBrief, setCopiedEmailBrief] = useState(false);
 
   // Newsletter Sign-up state
   const [newsletterEmail, setNewsletterEmail] = useState('');
   const [newsletterConsent, setNewsletterConsent] = useState(true);
   const [newsletterStatus, setNewsletterStatus] = useState<'idle' | 'loading' | 'success' | 'error'>('idle');
   const [newsletterErrorMessage, setNewsletterErrorMessage] = useState('');
-
-  // Collapsible FAQ state (collapsed by default to save space)
-  const [openWorkFaqIndex, setOpenWorkFaqIndex] = useState<number | null>(null);
-  const [openContactFaqIndex, setOpenContactFaqIndex] = useState<number | null>(null);
 
   // Next Webinar Video Play state
   const [isWebinarVideoPlaying, setIsWebinarVideoPlaying] = useState(false);
@@ -644,7 +626,6 @@ export default function App() {
 
   const handleSelectWorkCategory = (cat: ProjectCategory) => {
     setSelectedCategory(cat);
-    setExpandedWorkProjectId(null);
     if (typeof window !== 'undefined') {
       const url = new URL(window.location.href);
       if (cat === 'All') url.searchParams.delete('category');
@@ -773,6 +754,22 @@ export default function App() {
       } else {
         delete next[field];
       }
+      return next;
+    });
+  };
+
+  const handleClearOrValidateField = (
+    field: 'name' | 'email' | 'message' | 'ndpaConsent',
+    currentValue: string | boolean
+  ) => {
+    if (field === 'ndpaConsent') {
+      setTouchedFields((prev) => ({ ...prev, ndpaConsent: true }));
+    }
+    const errorMsg = validateContactField(field, currentValue);
+    setFormErrors((prev) => {
+      const next = { ...prev };
+      if (errorMsg) next[field] = errorMsg;
+      else delete next[field];
       return next;
     });
   };
@@ -1004,16 +1001,6 @@ export default function App() {
   }));
 
   const allProjects = [...mappedCmsProjects, ...INITIAL_PROJECTS];
-
-  const filteredProjects =
-    selectedCategory === 'All'
-      ? allProjects
-      : allProjects.filter((p) => p.category === selectedCategory);
-
-  const filteredSpeaking =
-    selectedSpeakingFormat === 'All'
-      ? SPEAKING_AND_WRITING
-      : SPEAKING_AND_WRITING.filter((s) => s.format === selectedSpeakingFormat);
 
   const toggleDarkLightMode = () => {
     setA11yPrefs((prev) => ({
@@ -1769,574 +1756,38 @@ export default function App() {
           )}
 
           {/* ================================================================= */}
-          {/* PAGE 2: WORK (MINIMALIST EDITORIAL INDEX)                         */}
+          {/* PAGE 2: WORK & AUDITS                                             */}
           {/* ================================================================= */}
           {activePage === 'work' && (
-            <motion.div
-              key="page-work"
-              initial={{ opacity: 0, y: 10 }}
-              animate={{ opacity: 1, y: 0 }}
-              exit={{ opacity: 0, y: -10 }}
-              transition={{ duration: 0.3, ease: EASE_EDITORIAL }}
-              className="max-w-[1200px] mx-auto px-4 sm:px-6 py-10 sm:py-16 space-y-14 sm:space-y-20"
-            >
-              {/* 1. Minimalist Header + Filter Tabs */}
-              <div className="flex flex-col md:flex-row md:items-end justify-between gap-6 border-b border-[#E6E4DD] pb-6">
-                <div className="space-y-1.5">
-                  <h1 className="text-3xl sm:text-5xl font-display font-bold tracking-tight text-[#141413]">
-                    Work &amp; Audits
-                  </h1>
-                  <p className="text-sm text-[#575652]">
-                    Case studies across WCAG 2.2 compliance, inclusive programs, and workforce strategy.
-                  </p>
-                </div>
-
-                <div className="flex flex-wrap items-center gap-2">
-                  <FilterTabs
-                    ariaLabel="Filter projects by category"
-                    value={selectedCategory}
-                    onChange={handleSelectWorkCategory}
-                    options={(
-                      ['All', 'WCAG & Accessibility', 'D&I Strategy', 'Workforce & Tech'] as const
-                    ).map((cat) => ({
-                      value: cat,
-                      label: cat,
-                      count:
-                        cat === 'All'
-                          ? allProjects.length
-                          : allProjects.filter((p) => p.category === cat).length,
-                    }))}
-                  />
-
-                  <button
-                    type="button"
-                    onClick={() => navigateTo('contact')}
-                    className="px-4 py-2 text-xs font-semibold text-white bg-[#141413] hover:bg-[#3F3E3A] rounded-xl transition-colors cursor-pointer"
-                  >
-                    Book an Audit
-                  </button>
-                </div>
-              </div>
-
-              {/* 2. Minimalist Interactive Ledger (1 Line Per Project, Click to Expand) */}
-              <section aria-label="Selected Projects Index" className="divide-y divide-[#E6E4DD] border-b border-[#E6E4DD]">
-                {filteredProjects.map((project, idx) => {
-                  const isExpanded = expandedWorkProjectId === project.id;
-                  return (
-                    <div key={project.id} className="transition-colors">
-                      <button
-                        type="button"
-                        onClick={() =>
-                          setExpandedWorkProjectId(isExpanded ? null : project.id)
-                        }
-                        aria-expanded={isExpanded}
-                        className="w-full py-5 sm:py-6 grid grid-cols-12 gap-3 sm:gap-6 items-center text-left hover:bg-[#F2EFE9]/50 px-2 sm:px-3 rounded-xl transition-colors cursor-pointer group"
-                      >
-                        {/* Index */}
-                        <span className="col-span-2 sm:col-span-1 font-mono text-xs text-[#575652] tabular-nums">
-                          {idx + 1}.
-                        </span>
-
-                        {/* Client / Organization */}
-                        <span className="col-span-10 sm:col-span-3 text-xs sm:text-sm font-semibold text-[#575652] truncate">
-                          {project.organization}
-                        </span>
-
-                        {/* Project Title */}
-                        <span className="col-span-12 sm:col-span-5 text-base sm:text-lg font-display font-bold text-[#141413] group-hover:underline underline-offset-4">
-                          {project.title}
-                        </span>
-
-                        {/* Category & Toggle Symbol */}
-                        <span className="col-span-12 sm:col-span-3 flex items-center justify-between sm:justify-end gap-4 text-xs font-mono text-[#575652] tabular-nums">
-                          <span>{project.year}</span>
-                          <span className="w-7 h-7 rounded-full border border-[#E6E4DD] flex items-center justify-center text-sm font-mono text-[#141413] group-hover:border-[#141413] transition-colors">
-                            {isExpanded ? '−' : '+'}
-                          </span>
-                        </span>
-                      </button>
-
-                      {/* Compact 3-Column Spec Sheet on Click */}
-                      {isExpanded && (
-                        <div className="px-2 sm:px-3 pb-6 pt-2 grid grid-cols-1 md:grid-cols-12 gap-6 text-xs border-t border-[#FAF9F6]">
-                          <div className="md:col-span-1 hidden md:block" />
-
-                          <div className="md:col-span-3 space-y-1">
-                            <div className="text-xs font-medium text-[#575652]">
-                              Role &amp; Practice
-                            </div>
-                            <div className="font-semibold text-[#141413] text-sm">
-                              {project.role}
-                            </div>
-                            <div className="text-[#575652]">{project.category}</div>
-                          </div>
-
-                          <div className="md:col-span-5 space-y-2">
-                            <div className="text-xs font-medium text-[#575652]">
-                              Key Result
-                            </div>
-                            <p className="text-[#141413] text-sm leading-relaxed">
-                              {project.impactMetrics[0]}
-                            </p>
-                            <div className="flex flex-wrap gap-1.5 pt-1">
-                              {project.deliverables.map((deliv, dIdx) => (
-                                <span
-                                  key={dIdx}
-                                  className="px-2.5 py-1 rounded bg-[#F2EFE9] text-[11px] text-[#3F3E3A]"
-                                >
-                                  {deliv}
-                                </span>
-                              ))}
-                            </div>
-                          </div>
-
-                          <div className="md:col-span-3 flex md:justify-end items-end">
-                            <button
-                              type="button"
-                              onClick={() =>
-                                handleInquireWithContext(
-                                  project.title,
-                                  project.category === 'WCAG & Accessibility'
-                                    ? 'WCAG Accessibility Audit'
-                                    : 'D&I Strategy Advisory'
-                                )
-                              }
-                              className="px-4 py-2 text-xs font-semibold text-white bg-[#141413] hover:bg-[#3F3E3A] rounded-lg transition-colors cursor-pointer"
-                            >
-                              Enquire About Similar Work
-                            </button>
-                          </div>
-                        </div>
-                      )}
-                    </div>
-                  );
-                })}
-              </section>
-
-              {/* 3. Compact 3-Column Services Strip */}
-              <section aria-label="Services" className="grid grid-cols-1 md:grid-cols-3 gap-6">
-                {CORE_SERVICE_PILLARS.map((service) => (
-                  <div
-                    key={service.id}
-                    className="p-6 rounded-2xl bg-white border border-[#E6E4DD] flex flex-col justify-between gap-6"
-                  >
-                    <div className="space-y-2">
-                      <h2 className="text-lg font-display font-bold text-[#141413]">
-                        {service.title}
-                      </h2>
-                      <p className="text-xs text-[#575652] leading-relaxed">
-                        {service.leadSummary}
-                      </p>
-                    </div>
-
-                    <button
-                      type="button"
-                      onClick={() =>
-                        handleInquireWithContext(service.title, service.enquiryType)
-                      }
-                      className="text-xs font-semibold text-[#141413] hover:underline underline-offset-4 text-left cursor-pointer w-fit"
-                    >
-                      Book Service →
-                    </button>
-                  </div>
-                ))}
-              </section>
-
-              {/* 4. Live WCAG Contrast Tester */}
-              <div id="contrast-lab-section" className="pt-6 border-t border-[#E6E4DD]">
-                <AccessibilitySandbox />
-              </div>
-
-              {/* 5. Compact Collapsible FAQ */}
-              <section
-                id="faq"
-                aria-labelledby="work-faq-heading"
-                itemScope
-                itemType="https://schema.org/FAQPage"
-                className="pt-6 border-t border-[#E6E4DD] space-y-4"
-              >
-                <h2
-                  id="work-faq-heading"
-                  className="text-xl sm:text-2xl font-display font-bold tracking-tight text-[#141413]"
-                >
-                  Frequently Asked Questions
-                </h2>
-
-                <div className="divide-y divide-[#E6E4DD] border-y border-[#E6E4DD]">
-                  {BUYER_FAQ_ITEMS.map((faq, idx) => {
-                    const isOpen = openWorkFaqIndex === idx;
-                    return (
-                      <div
-                        key={faq.id}
-                        itemScope
-                        itemProp="mainEntity"
-                        itemType="https://schema.org/Question"
-                      >
-                        <h3 className="m-0">
-                          <button
-                            type="button"
-                            onClick={() => setOpenWorkFaqIndex(isOpen ? null : idx)}
-                            aria-expanded={isOpen}
-                            aria-controls={`work-faq-panel-${idx}`}
-                            className="w-full py-4 flex items-center justify-between gap-4 text-left hover:opacity-75 transition-opacity cursor-pointer"
-                          >
-                            <span className="flex items-baseline gap-3">
-                              <span className="font-mono text-xs text-[#575652] tabular-nums shrink-0">
-                                {idx + 1}.
-                              </span>
-                              <span
-                                itemProp="name"
-                                className="text-sm sm:text-base font-display font-bold text-[#141413]"
-                              >
-                                {faq.question}
-                              </span>
-                            </span>
-                            <span className="font-mono text-sm text-[#141413] shrink-0">
-                              {isOpen ? '−' : '+'}
-                            </span>
-                          </button>
-                        </h3>
-                        <div
-                          id={`work-faq-panel-${idx}`}
-                          role="region"
-                          hidden={!isOpen}
-                          itemScope
-                          itemProp="acceptedAnswer"
-                          itemType="https://schema.org/Answer"
-                          className={`${
-                            isOpen ? 'block' : 'hidden'
-                          } pb-4 pl-7 text-xs sm:text-sm text-[#575652] leading-relaxed max-w-3xl`}
-                        >
-                          <p itemProp="text" className="m-0">
-                            {faq.answer}
-                          </p>
-                        </div>
-                      </div>
-                    );
-                  })}
-                </div>
-              </section>
-            </motion.div>
+            <WorkView
+              allProjects={allProjects}
+              selectedCategory={selectedCategory}
+              onSelectCategory={handleSelectWorkCategory}
+              onNavigate={navigateTo}
+              onInquireWithContext={handleInquireWithContext}
+              reduceMotion={prefersReduced}
+            />
           )}
 
           {/* ================================================================= */}
-          {/* PAGE 3: SPEAKING (EMBEDDED YOUTUBE VIDEOS + TALKS ARCHIVE)        */}
+          {/* PAGE 3: SPEAKING & PRESS                                          */}
           {/* ================================================================= */}
           {activePage === 'speaking' && (
-            <motion.div
-              key="page-speaking"
-              initial={{ opacity: 0, y: 10 }}
-              animate={{ opacity: 1, y: 0 }}
-              exit={{ opacity: 0, y: -10 }}
-              transition={{ duration: 0.3, ease: EASE_EDITORIAL }}
-              className="max-w-[1200px] mx-auto px-4 sm:px-6 py-10 sm:py-16 space-y-12"
-            >
-              {/* Header */}
-              <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 border-b border-[#E6E4DD] pb-6">
-                <div className="space-y-1">
-                  <h1 className="text-3xl sm:text-4xl font-display font-bold tracking-tight text-[#141413]">
-                    Speaking &amp; Featured Videos
-                  </h1>
-                  <p className="text-sm text-[#575652]">
-                    Top 3% Global Speaker on Sessionize covering AI accessibility, inclusive design, and disability equity.
-                  </p>
-                </div>
-
-                <div className="flex flex-wrap items-center gap-2.5">
-                  <button
-                    type="button"
-                    onClick={() =>
-                      handleInquireWithContext(
-                        'Speaking Fee & Keynote Availability',
-                        'Speaking Fee & Availability Request'
-                      )
-                    }
-                    className="px-4 py-2.5 text-xs font-medium text-[#141413] bg-white border border-[#E6E4DD] hover:border-[#141413] rounded-lg inline-flex items-center gap-1.5 cursor-pointer"
-                  >
-                    <Calendar className="w-3.5 h-3.5 text-[#141413]" />
-                    Request Speaking Fee
-                  </button>
-
-                  <button
-                    type="button"
-                    onClick={() => navigateTo('contact')}
-                    className="px-4 py-2.5 text-xs font-medium text-white bg-[#141413] hover:bg-[#3F3E3A] rounded-lg inline-flex items-center gap-1.5 w-fit cursor-pointer"
-                  >
-                    <Mic className="w-3.5 h-3.5" />
-                    Book Stephanie
-                  </button>
-                </div>
-              </div>
-
-              {/* Embedded YouTube Speaking Videos Showcase */}
-              <section aria-label="Featured Speaking Videos" className="space-y-4">
-                <h2 className="text-xl sm:text-2xl font-display font-bold text-[#141413]">
-                  Featured Keynotes &amp; Interviews
-                </h2>
-
-                <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-                  {SPEAKING_VIDEOS.map((video) => (
-                    <div
-                      key={video.id}
-                      className="bg-white border border-[#E6E4DD] rounded-2xl overflow-hidden flex flex-col"
-                    >
-                      <div className="relative w-full aspect-video bg-[#0B0B0B]">
-                        <iframe
-                          src={video.embedUrl}
-                          title={video.title}
-                          loading="lazy"
-                          className="w-full h-full border-0"
-                          allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share"
-                          referrerPolicy="strict-origin-when-cross-origin"
-                          allowFullScreen
-                        />
-                      </div>
-                      <div className="p-4 sm:p-5 space-y-1">
-                        <div className="text-xs font-medium text-[#575652]">{video.tag}</div>
-                        <h3 className="text-base sm:text-lg font-display font-bold text-[#141413]">
-                          {video.title}
-                        </h3>
-                        <p className="text-xs text-[#575652]">{video.subtitle}</p>
-                      </div>
-                    </div>
-                  ))}
-                </div>
-              </section>
-
-              {/* Speaking Archive List */}
-              <section className="space-y-6">
-                <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-[#E6E4DD] pb-4">
-                  <h2 className="text-xl sm:text-2xl font-display font-bold text-[#141413]">
-                    Key Speaking Engagements
-                  </h2>
-
-                  <FilterTabs
-                    ariaLabel="Filter speaking engagements"
-                    value={selectedSpeakingFormat}
-                    onChange={handleSelectSpeakingFormat}
-                    options={(['All', 'Keynote', 'Fireside Chat', 'Panel', 'Broadcast'] as const).map(
-                      (fmt) => ({
-                        value: fmt,
-                        label: fmt,
-                      })
-                    )}
-                  />
-                </div>
-
-                <div className="divide-y divide-[#E6E4DD] border-b border-[#E6E4DD]">
-                  {filteredSpeaking.map((item) => (
-                    <article
-                      key={item.id}
-                      onClick={() => setActiveSpeakingItem(item)}
-                      onKeyDown={(e) => {
-                        if (e.key === 'Enter' || e.key === ' ') {
-                          e.preventDefault();
-                          setActiveSpeakingItem(item);
-                        }
-                      }}
-                      tabIndex={0}
-                      role="button"
-                      className="group py-5 first:pt-0 grid grid-cols-1 sm:grid-cols-12 gap-2 sm:gap-6 items-center cursor-pointer"
-                    >
-                      <div className="sm:col-span-3 flex sm:flex-col items-center sm:items-start gap-2 sm:gap-0.5 text-xs text-[#575652] font-mono">
-                        <span className="text-[#141413] font-medium tabular-nums">{item.year}</span>
-                        <span className="sm:hidden">·</span>
-                        <span className="font-sans">{item.format}</span>
-                      </div>
-
-                      <div className="sm:col-span-7 space-y-0.5">
-                        <div className="text-xs text-[#575652] font-medium">{item.event}</div>
-                        <h3 className="text-base sm:text-lg font-display font-bold text-[#141413] group-hover:text-[#575652] transition-colors">
-                          {item.title}
-                        </h3>
-                      </div>
-
-                      <div className="sm:col-span-2 flex sm:justify-end">
-                        <span className="text-xs font-medium text-[#575652] group-hover:text-[#141413] inline-flex items-center gap-1">
-                          Read summary
-                          <ArrowUpRight className="w-3.5 h-3.5" />
-                        </span>
-                      </div>
-                    </article>
-                  ))}
-                </div>
-              </section>
-
-              {/* Publications & Press Grid */}
-              <section className="space-y-5">
-                <div className="flex items-center justify-between">
-                  <h2 className="text-xl sm:text-2xl font-display font-bold text-[#141413]">
-                    Publications, Press &amp; Testimonials
-                  </h2>
-                </div>
-
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                  {cmsArticles.map((art) => {
-                    const hasLink = Boolean(art.externalUrl && art.externalUrl !== '#');
-                    const CardContent = (
-                      <>
-                        <div className="flex items-center justify-between gap-2">
-                          <div className="text-xs text-[#575652]">
-                            {art.category} · {art.publisher} · <span className="tabular-nums">{art.year}</span>
-                          </div>
-                          {hasLink && (
-                            <ArrowUpRight className="w-4 h-4 text-[#575652] group-hover:text-[#141413] transition-transform group-hover:translate-x-0.5 group-hover:-translate-y-0.5 shrink-0" />
-                          )}
-                        </div>
-                        <h3 className="text-base font-display font-bold text-[#141413] group-hover:text-[#575652] transition-colors leading-snug">
-                          “{art.title}”
-                        </h3>
-                        <p className="text-xs text-[#575652] leading-relaxed">{art.excerpt}</p>
-                        {hasLink && (
-                          <div className="text-[11px] font-semibold text-[#141413] inline-flex items-center gap-1 pt-1">
-                            <span>Read publication</span>
-                          </div>
-                        )}
-                      </>
-                    );
-
-                    return hasLink ? (
-                      <a
-                        key={art.id}
-                        href={art.externalUrl}
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        aria-label={`Read "${art.title}" published in ${art.publisher} (opens in new tab)`}
-                        className="group bg-white border border-[#E6E4DD] hover:border-[#141413] rounded-xl p-5 space-y-1.5 transition-all shadow-xs hover:shadow-sm block focus:outline-none focus-visible:ring-2 focus-visible:ring-[#141413]"
-                      >
-                        {CardContent}
-                      </a>
-                    ) : (
-                      <div
-                        key={art.id}
-                        className="bg-white border border-[#E6E4DD] rounded-xl p-5 space-y-1.5"
-                      >
-                        {CardContent}
-                      </div>
-                    );
-                  })}
-                  {PUBLICATIONS_AND_FEATURES.map((pub) => {
-                    const hasLink = Boolean(pub.url);
-                    const CardContent = (
-                      <>
-                        <div className="flex items-center justify-between gap-2">
-                          <div className="text-xs text-[#575652]">
-                            {pub.category} · {pub.publisher} · <span className="tabular-nums">{pub.year}</span>
-                          </div>
-                          {hasLink && (
-                            <ArrowUpRight className="w-4 h-4 text-[#575652] group-hover:text-[#141413] transition-transform group-hover:translate-x-0.5 group-hover:-translate-y-0.5 shrink-0" />
-                          )}
-                        </div>
-                        <h3 className="text-base font-display font-bold text-[#141413] group-hover:text-[#575652] transition-colors leading-snug">
-                          “{pub.title}”
-                        </h3>
-                        {hasLink && (
-                          <div className="text-[11px] font-semibold text-[#141413] inline-flex items-center gap-1 pt-1">
-                            <span>Read publication</span>
-                          </div>
-                        )}
-                      </>
-                    );
-
-                    return hasLink ? (
-                      <a
-                        key={pub.id}
-                        href={pub.url}
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        aria-label={`Read "${pub.title}" published in ${pub.publisher} (opens in new tab)`}
-                        className="group bg-white border border-[#E6E4DD] hover:border-[#141413] rounded-xl p-5 space-y-1.5 transition-all shadow-xs hover:shadow-sm block focus:outline-none focus-visible:ring-2 focus-visible:ring-[#141413]"
-                      >
-                        {CardContent}
-                      </a>
-                    ) : (
-                      <div
-                        key={pub.id}
-                        className="bg-white border border-[#E6E4DD] rounded-xl p-5 space-y-1.5"
-                      >
-                        {CardContent}
-                      </div>
-                    );
-                  })}
-                </div>
-              </section>
-            </motion.div>
+            <SpeakingView
+              selectedSpeakingFormat={selectedSpeakingFormat}
+              onSelectSpeakingFormat={handleSelectSpeakingFormat}
+              onSelectSpeakingItem={setActiveSpeakingItem}
+              onNavigate={navigateTo}
+              onInquireWithContext={handleInquireWithContext}
+              reduceMotion={prefersReduced}
+            />
           )}
 
           {/* ================================================================= */}
           {/* PAGE 4: BOOKS & TOOLKITS (SELAR PUBLICATIONS PAGE)                */}
           {/* ================================================================= */}
           {activePage === 'books' && (
-            <motion.div
-              key="page-books"
-              initial={{ opacity: 0, y: 10 }}
-              animate={{ opacity: 1, y: 0 }}
-              exit={{ opacity: 0, y: -10 }}
-              transition={{ duration: 0.3, ease: EASE_EDITORIAL }}
-              className="max-w-[1200px] mx-auto px-4 sm:px-6 py-10 sm:py-16 space-y-12"
-            >
-              {/* Header */}
-              <div className="space-y-2 border-b border-[#E6E4DD] pb-6">
-                <h1 className="text-3xl sm:text-4xl font-display font-bold tracking-tight text-[#141413]">
-                  Books by Stephanie Egharevba
-                </h1>
-                <p className="text-sm sm:text-base text-[#3F3E3A] max-w-[58ch]">
-                  Practical guides, blueprints, and WCAG starter kits helping founders, engineers,
-                  and designers build accessible products.
-                </p>
-              </div>
-
-              {/* 3 Featured Books Showcase (Cohesive Single-Surface Cards + Physical Book Mockups) */}
-              <div className="grid grid-cols-1 lg:grid-cols-3 gap-6 sm:gap-8">
-                {STEPHANIE_BOOKS.map((book, idx) => (
-                  <motion.article
-                    key={book.id}
-                    initial={{ opacity: 0, y: 20 }}
-                    animate={{ opacity: 1, y: 0 }}
-                    transition={{ duration: 0.4, delay: idx * 0.08, ease: EASE_EDITORIAL }}
-                    className="p-8 bg-white border border-[#E6E4DD] hover:border-[#141413] rounded-2xl flex flex-col justify-between space-y-6 transition-colors"
-                  >
-                    <div className="space-y-6">
-                      <div className="text-xs font-medium text-[#575652]">
-                        {book.tag}
-                      </div>
-
-                      {/* Physical 3D Book Mockup */}
-                      <BookMockup book={book} />
-
-                      {/* Book Title, Subtitle & Untruncated Description */}
-                      <div className="space-y-3">
-                        <h2 className="text-2xl font-display font-bold tracking-tight text-[#141413]">
-                          {book.title}
-                        </h2>
-                        <p className="text-xs font-medium text-[#575652]">{book.subtitle}</p>
-                        <p className="text-sm text-[#3F3E3A] leading-relaxed">{book.description}</p>
-
-                        <ul className="space-y-2 pt-3 border-t border-[#E6E4DD]">
-                          {book.highlights.map((hl, i) => (
-                            <li key={i} className="text-xs text-[#3F3E3A] flex items-start gap-2.5">
-                              <span className="font-sans text-[#141413] font-bold">•</span>
-                              <span>{hl}</span>
-                            </li>
-                          ))}
-                        </ul>
-                      </div>
-                    </div>
-
-                    <a
-                      href={book.selarUrl}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      aria-label={`Buy ${book.title} by Stephanie Egharevba on Selar (opens in new tab)`}
-                      className="w-full py-3.5 px-5 text-xs font-semibold text-white bg-[#141413] hover:bg-[#3F3E3A] rounded-full transition-colors inline-flex items-center justify-center gap-2"
-                    >
-                      <span>Buy {book.title} on Selar</span>
-                      <ArrowUpRight className="w-4 h-4" />
-                    </a>
-                  </motion.article>
-                ))}
-              </div>
-            </motion.div>
+            <BooksView onNavigate={navigateTo} reduceMotion={prefersReduced} />
           )}
 
           {/* ================================================================= */}
@@ -2403,861 +1854,66 @@ export default function App() {
           )}
 
           {/* ================================================================= */}
-          {/* PAGE 7: ENQUIRIES, SPEAKING-FEE REQUEST & SOCIAL CHANNELS         */}
+          {/* PAGE 7: ENQUIRIES & BOOKING                                       */}
           {/* ================================================================= */}
           {activePage === 'contact' && (
-            <motion.div
-              key="page-contact"
-              initial={{ opacity: 0, y: 10 }}
-              animate={{ opacity: 1, y: 0 }}
-              exit={{ opacity: 0, y: -10 }}
-              transition={{ duration: 0.3, ease: EASE_EDITORIAL }}
-              className="max-w-[1200px] mx-auto px-4 sm:px-6 py-10 sm:py-16 space-y-14"
-            >
-              <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-12 items-start">
-                {/* Left Column: Direct Contact, Social Media & Booking Links */}
-                <div className="lg:col-span-5 space-y-6">
-                  <div className="space-y-2">
-                    <h1 className="text-3xl sm:text-4xl font-display font-bold tracking-tight text-[#141413]">
-                      Enquiries &amp; Booking
-                    </h1>
-                    <p className="text-sm sm:text-base text-[#3F3E3A]">
-                      Book Stephanie for keynotes, request speaking fees, or commission a WCAG
-                      accessibility audit.
-                    </p>
-                  </div>
-
-                  <div className="bg-white border border-[#E6E4DD] rounded-2xl p-5 sm:p-6 space-y-4">
-                    <div className="flex items-center gap-3 text-sm">
-                      <Mail className="w-4 h-4 text-[#141413] shrink-0" />
-                      <a
-                        href="mailto:stephanieegharevba83@gmail.com"
-                        aria-label="Send email to stephanieegharevba83@gmail.com"
-                        className="font-medium text-[#141413] hover:text-[#575652] break-all"
-                      >
-                        stephanieegharevba83@gmail.com
-                      </a>
-                    </div>
-
-                    <div className="flex items-center gap-3 border-t border-[#E6E4DD] pt-3.5 text-sm">
-                      <Phone className="w-4 h-4 text-[#141413] shrink-0" />
-                      <a
-                        href="tel:+2348162447467"
-                        aria-label="Call Stephanie Egharevba at +234 816 244 7467"
-                        className="font-mono font-medium text-[#141413] hover:text-[#575652]"
-                      >
-                        +234 816 244 7467
-                      </a>
-                    </div>
-
-                    <div className="flex items-center gap-3 border-t border-[#E6E4DD] pt-3.5 text-sm">
-                      <MapPin className="w-4 h-4 text-[#141413] shrink-0" />
-                      <span className="text-[#575652]">Lagos, Nigeria · Global Remote</span>
-                    </div>
-
-                    {/* Social Media Channels */}
-                    <div className="border-t border-[#E6E4DD] pt-4 space-y-2.5">
-                      <div className="text-xs font-medium text-[#575652]">
-                        Social Channels
-                      </div>
-                      <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
-                        <a
-                          href={siteSettings.linkedinUrl}
-                          target="_blank"
-                          rel="noopener noreferrer"
-                          aria-label="Open Stephanie Egharevba's LinkedIn profile in a new tab"
-                          className="flex items-center justify-center gap-2 rounded-xl border border-[#E6E4DD] bg-[#FAF9F6] py-2.5 px-3 text-xs font-semibold text-[#141413] hover:border-[#141413] transition-colors"
-                        >
-                          <Linkedin className="w-4 h-4 text-[#141413]" />
-                          <span>LinkedIn</span>
-                        </a>
-                        <a
-                          href={siteSettings.instagramUrl}
-                          target="_blank"
-                          rel="noopener noreferrer"
-                          aria-label="Open Stephanie Egharevba's Instagram profile in a new tab"
-                          className="flex items-center justify-center gap-2 rounded-xl border border-[#E6E4DD] bg-[#FAF9F6] py-2.5 px-3 text-xs font-semibold text-[#141413] hover:border-[#141413] transition-colors"
-                        >
-                          <Instagram className="w-4 h-4 text-[#141413]" />
-                          <span>Instagram</span>
-                        </a>
-                        <a
-                          href={siteSettings.substackUrl || DEFAULT_SUBSTACK_URL}
-                          target="_blank"
-                          rel="noopener noreferrer"
-                          aria-label="Open Stephanie Egharevba's Substack (The Unbias Project) in a new tab"
-                          className="flex items-center justify-center gap-2 rounded-xl border border-[#E6E4DD] bg-[#FAF9F6] py-2.5 px-3 text-xs font-semibold text-[#141413] hover:border-[#141413] transition-colors"
-                        >
-                          <BookOpen className="w-4 h-4 text-[#141413]" />
-                          <span>Substack</span>
-                        </a>
-                      </div>
-                    </div>
-
-                    {/* Direct Google Calendar Booking Card */}
-                    <div className="bg-[#0B0B0B] text-white rounded-2xl p-5 sm:p-6 space-y-3.5 border border-white/10 shadow-lg">
-                      <h2 className="text-lg sm:text-xl font-display font-bold text-white flex items-center gap-2">
-                        <Calendar className="w-4 h-4 text-[#94A3B8] shrink-0" />
-                        <span>Book a 1-on-1 Session</span>
-                      </h2>
-                      <p className="text-xs text-[#CBD5E1] leading-relaxed">
-                        Schedule a 1-on-1 WCAG strategy consultation, keynote planning briefing, or advisory call on Google Calendar.
-                      </p>
-                      <a
-                        href={siteSettings.bookingCalendarUrl || 'https://calendar.app.google/HMDVYAq5z6YdywrE9'}
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        aria-label="Book a 1-on-1 session with Stephanie Egharevba on Google Calendar (opens in new tab)"
-                        className="w-full min-h-[44px] flex items-center justify-center gap-2 px-5 py-3 text-xs font-semibold text-[#0B0B0B] bg-white hover:bg-[#E6E4DD] rounded-xl transition-all cursor-pointer shadow-sm"
-                      >
-                        <span>Book on Google Calendar</span>
-                        <ArrowUpRight className="w-4 h-4" />
-                      </a>
-                    </div>
-                  </div>
-                </div>
-
-                {/* Right Column: Direct Guided Booking Flow (Track Selector + Accessible Brief) */}
-                <div className="lg:col-span-7 bg-white border border-[#E6E4DD] rounded-2xl p-5 sm:p-8">
-                  {submittedInquiry ? (
-                    <div className="space-y-5" role="status" aria-live="polite">
-                      <div className="flex items-center justify-between border-b border-[#E6E4DD] pb-4">
-                        <div className="space-y-0.5">
-                          <span className="font-mono text-xs text-emerald-700 font-semibold">
-                            Confirmed · {submittedInquiry.referenceId}
-                          </span>
-                          <h2 className="text-xl font-display font-bold text-[#141413]">
-                            Enquiry Logged, {submittedInquiry.name}
-                          </h2>
-                        </div>
-                        <button
-                          type="button"
-                          onClick={() => setSubmittedInquiry(null)}
-                          className="text-xs font-medium text-[#141413] underline cursor-pointer"
-                        >
-                          Submit Another
-                        </button>
-                      </div>
-
-                      <p className="text-xs sm:text-sm text-[#3F3E3A] leading-relaxed">
-                        {submittedInquiry.confirmationMessage}
-                        {sendConfirmationCopy
-                          ? ` A confirmation copy has also been sent to ${submittedInquiry.email}.`
-                          : ''}
-                      </p>
-
-                      <dl className="bg-[#FAF9F6] border border-[#E6E4DD] rounded-xl p-4 space-y-2.5 text-xs">
-                        <div className="grid grid-cols-3 gap-2">
-                          <dt className="text-[#575652] font-medium">Reference ID</dt>
-                          <dd className="col-span-2 font-mono font-semibold text-[#141413]">
-                            {submittedInquiry.referenceId}
-                          </dd>
-                        </div>
-                        <div className="grid grid-cols-3 gap-2">
-                          <dt className="text-[#575652] font-medium">Engagement</dt>
-                          <dd className="col-span-2 text-[#141413]">
-                            {submittedInquiry.engagementType} · {submittedInquiry.organization}
-                          </dd>
-                        </div>
-                        <div className="grid grid-cols-3 gap-2">
-                          <dt className="text-[#575652] font-medium">Timeline</dt>
-                          <dd className="col-span-2 text-[#141413]">
-                            {submittedInquiry.timeline}
-                            {submittedInquiry.budgetRange ? ` · ${submittedInquiry.budgetRange}` : ''}
-                          </dd>
-                        </div>
-                        <div className="pt-2 border-t border-[#E6E4DD]">
-                          <dt className="text-[#575652] font-medium mb-1">Brief</dt>
-                          <dd className="text-[#141413] leading-relaxed whitespace-pre-wrap">
-                            {submittedInquiry.message}
-                          </dd>
-                        </div>
-                      </dl>
-
-                      <div className="flex flex-wrap items-center gap-3">
-                        <button
-                          type="button"
-                          onClick={() => {
-                            const body = `REF: ${submittedInquiry.referenceId}\nTO: stephanieegharevba83@gmail.com\nSUBJECT: ${submittedInquiry.engagementType}\nFROM: ${submittedInquiry.name}\n\n${submittedInquiry.message}`;
-                            navigator.clipboard.writeText(body);
-                            setCopiedEmailBrief(true);
-                            setTimeout(() => setCopiedEmailBrief(false), 2000);
-                          }}
-                          className="px-4 py-2.5 text-xs font-medium text-white bg-[#141413] hover:bg-[#3F3E3A] rounded-lg inline-flex items-center gap-1.5 cursor-pointer"
-                        >
-                          {copiedEmailBrief ? (
-                            <Check className="w-3.5 h-3.5" />
-                          ) : (
-                            <Copy className="w-3.5 h-3.5" />
-                          )}
-                          {copiedEmailBrief ? 'Copied Receipt' : 'Copy Confirmation Brief'}
-                        </button>
-
-                        <a
-                          href={`mailto:stephanieegharevba83@gmail.com?subject=${encodeURIComponent(
-                            `[${submittedInquiry.referenceId}] ${submittedInquiry.engagementType} | ${submittedInquiry.organization}`
-                          )}&body=${encodeURIComponent(submittedInquiry.message)}`}
-                          className="px-4 py-2.5 text-xs font-medium text-[#141413] bg-[#FAF9F6] border border-[#E6E4DD] rounded-lg inline-flex items-center gap-1.5"
-                        >
-                          <Mail className="w-3.5 h-3.5" />
-                          Also Open in Email App
-                        </a>
-                      </div>
-                    </div>
-                  ) : (
-                    <form onSubmit={handleContactSubmit} noValidate className="space-y-5">
-                      {/* Honeypot anti-spam trap (hidden visually and from assistive tech) */}
-                      <div className="sr-only" aria-hidden="true">
-                        <label htmlFor="c-website">Leave this field empty</label>
-                        <input
-                          id="c-website"
-                          name="website"
-                          type="text"
-                          tabIndex={-1}
-                          autoComplete="off"
-                          value={honeypotWebsite}
-                          onChange={(e) => setHoneypotWebsite(e.target.value)}
-                        />
-                      </div>
-
-                      {/* Step 1: Guided Engagement Track Selector */}
-                      <div className="space-y-2.5 pb-4 border-b border-[#E6E4DD]">
-                        <div className="flex flex-wrap items-center justify-between gap-2">
-                          <span className="text-xs font-semibold text-[#141413]">
-                            1. Choose your engagement type
-                          </span>
-                          <span className="text-xs text-[#575652]">
-                            Replies within 24–48 hours
-                          </span>
-                        </div>
-
-                        <div
-                          role="group"
-                          aria-label="Select primary engagement track"
-                          className="grid grid-cols-1 sm:grid-cols-2 gap-2.5"
-                        >
-                          {(
-                            [
-                              {
-                                id: 'Keynote Speaking',
-                                label: 'Keynote Speaking',
-                                hint: 'Conferences, summits & panels',
-                                icon: Mic,
-                              },
-                              {
-                                id: 'WCAG Accessibility Audit',
-                                label: 'WCAG 2.2 AA Audit',
-                                hint: 'Web, mobile & screen-reader QA',
-                                icon: Eye,
-                              },
-                              {
-                                id: 'D&I Strategy Advisory',
-                                label: 'D&I Strategy Advisory',
-                                hint: 'Inclusive hiring, ERGs & training',
-                                icon: ShieldCheck,
-                              },
-                              {
-                                id: 'Speaking Fee & Availability Request',
-                                label: 'Speaking Fee & Dates',
-                                hint: 'Rate schedule & Q2–Q4 holds',
-                                icon: FileText,
-                              },
-                            ] as const
-                          ).map((track) => {
-                            const Icon = track.icon;
-                            const isSelected = engagementType === track.id;
-                            return (
-                              <button
-                                key={track.id}
-                                type="button"
-                                aria-pressed={isSelected}
-                                onClick={() => setEngagementType(track.id)}
-                                className={`text-left p-3 rounded-xl border transition-all cursor-pointer flex items-start gap-2.5 ${
-                                  isSelected
-                                    ? 'bg-[#141413] text-white border-[#141413] shadow-sm'
-                                    : 'bg-[#FAF9F6] text-[#141413] border-[#E6E4DD] hover:border-[#141413]'
-                                }`}
-                              >
-                                <Icon
-                                  className={`w-4 h-4 mt-0.5 shrink-0 ${
-                                    isSelected ? 'text-white' : 'text-[#575652]'
-                                  }`}
-                                />
-                                <div>
-                                  <div className="text-xs font-bold leading-snug">{track.label}</div>
-                                  <div
-                                    className={`text-[11px] leading-snug mt-0.5 ${
-                                      isSelected ? 'text-white/75' : 'text-[#575652]'
-                                    }`}
-                                  >
-                                    {track.hint}
-                                  </div>
-                                </div>
-                              </button>
-                            );
-                          })}
-                        </div>
-
-                        <div className="flex flex-wrap items-center justify-between gap-2 pt-1">
-                          <div className="flex flex-wrap items-center gap-1.5">
-                            {(
-                              ['1-on-1 Advisory Session', 'Media & Press'] as const
-                            ).map((altTrack) => {
-                              const active = engagementType === altTrack;
-                              return (
-                                <button
-                                  key={altTrack}
-                                  type="button"
-                                  aria-pressed={active}
-                                  onClick={() => setEngagementType(altTrack)}
-                                  className={`px-2.5 py-1 rounded-md text-[11px] font-medium border transition-colors cursor-pointer ${
-                                    active
-                                      ? 'bg-[#141413] text-white border-[#141413]'
-                                      : 'bg-white text-[#575652] border-[#E6E4DD] hover:border-[#141413] hover:text-[#141413]'
-                                  }`}
-                                >
-                                  {altTrack}
-                                </button>
-                              );
-                            })}
-                          </div>
-
-                          <button
-                            type="button"
-                            onClick={() => {
-                              downloadSpeakerMediaKitOnePager({
-                                bookingCalendarUrl: siteSettings.bookingCalendarUrl,
-                                linkedinUrl: siteSettings.linkedinUrl,
-                                substackUrl: siteSettings.substackUrl,
-                              });
-                              setDownloadedMediaKitContact(true);
-                              setTimeout(() => setDownloadedMediaKitContact(false), 3000);
-                            }}
-                            className="inline-flex items-center gap-1.5 text-[11px] font-semibold text-[#141413] underline hover:text-[#575652] cursor-pointer"
-                          >
-                            {downloadedMediaKitContact ? (
-                              <>
-                                <Check className="w-3.5 h-3.5 text-emerald-600" />
-                                <span>Media Kit One-Pager Downloaded</span>
-                              </>
-                            ) : (
-                              <>
-                                <Download className="w-3.5 h-3.5" />
-                                <span>Download Speaker &amp; Fee One-Pager</span>
-                              </>
-                            )}
-                          </button>
-                        </div>
-                      </div>
-
-                      <div className="text-xs font-semibold text-[#141413]">
-                        2. Brief and contact details
-                      </div>
-
-                      {formErrors.general && (
-                        <div
-                          role="alert"
-                          className="rounded-xl border border-red-400 bg-red-50 px-4 py-3 text-xs font-semibold text-red-700"
-                        >
-                          {formErrors.general}
-                        </div>
-                      )}
-
-                      <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                        <div>
-                          <div className="flex items-center justify-between mb-1">
-                            <label
-                              htmlFor="c-name"
-                              className="block text-xs font-semibold text-[#141413]"
-                            >
-                              Full Name <span className="text-red-600" aria-hidden="true">*</span>
-                            </label>
-                            {touchedFields.name && !formErrors.name && contactName.trim().length >= 2 && (
-                              <span className="inline-flex items-center gap-1 text-[11px] font-medium text-emerald-700">
-                                <CheckCircle2 className="w-3 h-3" /> Valid
-                              </span>
-                            )}
-                          </div>
-                          <input
-                            id="c-name"
-                            type="text"
-                            required
-                            aria-invalid={Boolean(formErrors.name)}
-                            aria-describedby={formErrors.name ? 'c-name-error' : undefined}
-                            value={contactName}
-                            onBlur={() => handleFieldBlur('name', contactName)}
-                            onChange={(e) => {
-                              const val = e.target.value;
-                              setContactName(val);
-                              if (touchedFields.name || formErrors.name) {
-                                const err = validateContactField('name', val);
-                                setFormErrors((prev) => {
-                                  const next = { ...prev };
-                                  if (err) next.name = err;
-                                  else delete next.name;
-                                  return next;
-                                });
-                              }
-                            }}
-                            placeholder="Your full name"
-                            className={`w-full px-3.5 py-2.5 text-sm rounded-lg transition-colors outline-none ${
-                              formErrors.name
-                                ? 'bg-red-50/50 border-2 border-red-500 text-[#141413] focus:ring-2 focus:ring-red-500/20'
-                                : touchedFields.name && contactName.trim().length >= 2
-                                ? 'bg-[#FAF9F6] border border-emerald-600/60 focus:border-[#141413]'
-                                : 'bg-[#FAF9F6] border border-[#E6E4DD] focus:border-[#141413]'
-                            }`}
-                          />
-                          {formErrors.name && (
-                            <p
-                              id="c-name-error"
-                              role="alert"
-                              className="flex items-start gap-1.5 text-xs font-medium text-red-600 mt-1.5"
-                            >
-                              <AlertCircle className="w-3.5 h-3.5 shrink-0 mt-0.5" />
-                              <span>{formErrors.name}</span>
-                            </p>
-                          )}
-                        </div>
-
-                        <div>
-                          <div className="flex items-center justify-between mb-1">
-                            <label
-                              htmlFor="c-email"
-                              className="block text-xs font-semibold text-[#141413]"
-                            >
-                              Email Address <span className="text-red-600" aria-hidden="true">*</span>
-                            </label>
-                            {touchedFields.email &&
-                              !formErrors.email &&
-                              /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(contactEmail.trim()) && (
-                                <span className="inline-flex items-center gap-1 text-[11px] font-medium text-emerald-700">
-                                  <CheckCircle2 className="w-3 h-3" /> Valid
-                                </span>
-                              )}
-                          </div>
-                          <input
-                            id="c-email"
-                            type="email"
-                            required
-                            aria-invalid={Boolean(formErrors.email)}
-                            aria-describedby={formErrors.email ? 'c-email-error' : undefined}
-                            value={contactEmail}
-                            onBlur={() => handleFieldBlur('email', contactEmail)}
-                            onChange={(e) => {
-                              const val = e.target.value;
-                              setContactEmail(val);
-                              if (touchedFields.email || formErrors.email) {
-                                const err = validateContactField('email', val);
-                                setFormErrors((prev) => {
-                                  const next = { ...prev };
-                                  if (err) next.email = err;
-                                  else delete next.email;
-                                  return next;
-                                });
-                              }
-                            }}
-                            placeholder="you@organization.com"
-                            className={`w-full px-3.5 py-2.5 text-sm rounded-lg transition-colors outline-none ${
-                              formErrors.email
-                                ? 'bg-red-50/50 border-2 border-red-500 text-[#141413] focus:ring-2 focus:ring-red-500/20'
-                                : touchedFields.email &&
-                                  /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(contactEmail.trim())
-                                ? 'bg-[#FAF9F6] border border-emerald-600/60 focus:border-[#141413]'
-                                : 'bg-[#FAF9F6] border border-[#E6E4DD] focus:border-[#141413]'
-                            }`}
-                          />
-                          {formErrors.email && (
-                            <p
-                              id="c-email-error"
-                              role="alert"
-                              className="flex items-start gap-1.5 text-xs font-medium text-red-600 mt-1.5"
-                            >
-                              <AlertCircle className="w-3.5 h-3.5 shrink-0 mt-0.5" />
-                              <span>{formErrors.email}</span>
-                            </p>
-                          )}
-                        </div>
-                      </div>
-
-                      <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                        <div>
-                          <label
-                            htmlFor="c-org"
-                            className="block text-xs font-semibold text-[#141413] mb-1"
-                          >
-                            Organization or Event Name
-                          </label>
-                          <input
-                            id="c-org"
-                            type="text"
-                            value={contactOrg}
-                            onChange={(e) => setContactOrg(e.target.value)}
-                            placeholder="Company, Conference or NGO"
-                            className="w-full px-3.5 py-2.5 text-sm bg-[#FAF9F6] border border-[#E6E4DD] rounded-lg"
-                          />
-                        </div>
-
-                        <div>
-                          <label
-                            htmlFor="c-budget"
-                            className="block text-xs font-semibold text-[#141413] mb-1"
-                          >
-                            Speaking Fee / Consulting Tier (Optional)
-                          </label>
-                          <select
-                            id="c-budget"
-                            value={budgetRange}
-                            onChange={(e) => setBudgetRange(e.target.value)}
-                            className="w-full px-3.5 py-2.5 text-sm bg-[#FAF9F6] border border-[#E6E4DD] rounded-lg"
-                          >
-                            <option value="">Select tier (optional)</option>
-                            <option value="Corporate / International Keynote">
-                              Corporate / International Keynote
-                            </option>
-                            <option value="Full Platform WCAG Audit">
-                              Full Platform WCAG Audit
-                            </option>
-                            <option value="NGO / Academic / Ecosystem Rate">
-                              NGO / Academic / Ecosystem Rate
-                            </option>
-                            <option value="Request Official Fee Schedule">
-                              Request Official Fee Schedule
-                            </option>
-                          </select>
-                        </div>
-                      </div>
-
-                      <div>
-                        <label
-                          htmlFor="c-timeline"
-                          className="block text-xs font-semibold text-[#141413] mb-1"
-                        >
-                          {engagementType === 'WCAG Accessibility Audit'
-                            ? 'Target Launch / Audit Window (Optional)'
-                            : 'Event Date, Format (In-Person/Virtual) or Timeline (Optional)'}
-                        </label>
-                        <input
-                          id="c-timeline"
-                          type="text"
-                          value={timeline}
-                          onChange={(e) => setTimeline(e.target.value)}
-                          placeholder={
-                            engagementType === 'WCAG Accessibility Audit'
-                              ? 'e.g., Q3 2026 sprint · Web + iOS app'
-                              : 'e.g., Nov 15, 2026 · Lagos or Virtual'
-                          }
-                          className="w-full px-3.5 py-2.5 text-sm bg-[#FAF9F6] border border-[#E6E4DD] rounded-lg"
-                        />
-                      </div>
-
-                      <div>
-                        <div className="flex items-center justify-between mb-1">
-                          <label
-                            htmlFor="c-msg"
-                            className="block text-xs font-semibold text-[#141413]"
-                          >
-                            Enquiry Details <span className="text-red-600" aria-hidden="true">*</span>
-                          </label>
-                          {touchedFields.message && !formErrors.message && contactMessage.trim().length >= 10 && (
-                            <span className="inline-flex items-center gap-1 text-[11px] font-medium text-emerald-700">
-                              <CheckCircle2 className="w-3 h-3" /> Valid
-                            </span>
-                          )}
-                        </div>
-                        <textarea
-                          id="c-msg"
-                          required
-                          rows={4}
-                          aria-invalid={Boolean(formErrors.message)}
-                          aria-describedby={formErrors.message ? 'c-msg-error' : undefined}
-                          value={contactMessage}
-                          onBlur={() => handleFieldBlur('message', contactMessage)}
-                          onChange={(e) => {
-                            const val = e.target.value;
-                            setContactMessage(val);
-                            if (touchedFields.message || formErrors.message) {
-                              const err = validateContactField('message', val);
-                              setFormErrors((prev) => {
-                                const next = { ...prev };
-                                if (err) next.message = err;
-                                else delete next.message;
-                                return next;
-                              });
-                            }
-                          }}
-                          placeholder={
-                            engagementType === 'WCAG Accessibility Audit'
-                              ? 'Share your product URL/app platforms, target WCAG 2.2 AA goals, and key user journeys...'
-                              : engagementType === 'Speaking Fee & Availability Request'
-                              ? 'Share your event city/timezone, audience size, session format (keynote/panel/workshop), and dates...'
-                              : 'Share your event theme, audience, or accessibility advisory goals...'
-                          }
-                          className={`w-full px-3.5 py-2.5 text-sm rounded-lg transition-colors outline-none ${
-                            formErrors.message
-                              ? 'bg-red-50/50 border-2 border-red-500 text-[#141413] focus:ring-2 focus:ring-red-500/20'
-                              : touchedFields.message && contactMessage.trim().length >= 10
-                              ? 'bg-[#FAF9F6] border border-emerald-600/60 focus:border-[#141413]'
-                              : 'bg-[#FAF9F6] border border-[#E6E4DD] focus:border-[#141413]'
-                          }`}
-                        />
-                        {formErrors.message && (
-                          <p
-                            id="c-msg-error"
-                            role="alert"
-                            className="flex items-start gap-1.5 text-xs font-medium text-red-600 mt-1.5"
-                          >
-                            <AlertCircle className="w-3.5 h-3.5 shrink-0 mt-0.5" />
-                            <span>{formErrors.message}</span>
-                          </p>
-                        )}
-                      </div>
-
-                      {/* NDPA & GDPR Consent + Optional Enquirer Receipt Copy */}
-                      <div className="pt-1 space-y-3">
-                        <div
-                          className={`rounded-xl p-3.5 sm:p-4 transition-colors border ${
-                            formErrors.ndpaConsent
-                              ? 'border-2 border-red-500 bg-red-50/70'
-                              : 'border-[#E6E4DD] bg-[#FAF9F6]'
-                          }`}
-                        >
-                          <label
-                            htmlFor="c-ndpa-consent"
-                            className="flex items-start gap-3 text-xs text-[#272725] cursor-pointer select-none"
-                          >
-                            <input
-                              id="c-ndpa-consent"
-                              type="checkbox"
-                              required
-                              aria-invalid={Boolean(formErrors.ndpaConsent)}
-                              aria-describedby={
-                                formErrors.ndpaConsent ? 'c-ndpa-consent-error' : undefined
-                              }
-                              checked={ndpaConsent}
-                              onChange={(e) => {
-                                const checked = e.target.checked;
-                                setNdpaConsent(checked);
-                                setTouchedFields((prev) => ({ ...prev, ndpaConsent: true }));
-                                const err = validateContactField('ndpaConsent', checked);
-                                setFormErrors((prev) => {
-                                  const next = { ...prev };
-                                  if (err) next.ndpaConsent = err;
-                                  else delete next.ndpaConsent;
-                                  return next;
-                                });
-                              }}
-                              className="mt-0.5 w-4 h-4 rounded border-[#8E8C84] text-[#141413] focus:ring-2 focus:ring-[#141413] cursor-pointer shrink-0"
-                            />
-                            <span className="leading-relaxed">
-                              I consent to having my enquiry stored securely under the{' '}
-                              <button
-                                type="button"
-                                onClick={() => setIsPrivacyModalOpen(true)}
-                                className="underline font-semibold text-[#141413] hover:text-[#575652] cursor-pointer"
-                              >
-                                Nigeria Data Protection Act (NDPA) &amp; GDPR Privacy Policy
-                              </button>
-                              .
-                            </span>
-                          </label>
-
-                          {formErrors.ndpaConsent && (
-                            <p
-                              id="c-ndpa-consent-error"
-                              role="alert"
-                              className="flex items-start gap-1.5 text-xs font-semibold text-red-700 mt-2.5 pt-2 border-t border-red-200"
-                            >
-                              <AlertCircle className="w-3.5 h-3.5 shrink-0 mt-0.5" />
-                              <span>{formErrors.ndpaConsent}</span>
-                            </p>
-                          )}
-                        </div>
-
-                        <label
-                          htmlFor="c-receipt-copy"
-                          className="flex items-center gap-2.5 text-xs text-[#3F3E3A] cursor-pointer select-none px-1"
-                        >
-                          <input
-                            id="c-receipt-copy"
-                            type="checkbox"
-                            checked={sendConfirmationCopy}
-                            onChange={(e) => setSendConfirmationCopy(e.target.checked)}
-                            className="w-4 h-4 rounded border-[#8E8C84] text-[#141413] focus:ring-2 focus:ring-[#141413] cursor-pointer shrink-0"
-                          />
-                          <span>
-                            Email me a confirmation copy with my reference ID
-                          </span>
-                        </label>
-                      </div>
-
-                      <div className="pt-2">
-                        <button
-                          type="submit"
-                          disabled={isSubmittingEnquiry}
-                          className="w-full sm:w-auto px-6 py-3 text-xs font-semibold text-white bg-[#141413] hover:bg-[#3F3E3A] disabled:opacity-50 rounded-lg inline-flex items-center justify-center gap-2 cursor-pointer"
-                        >
-                          <Send className="w-3.5 h-3.5" />
-                          {isSubmittingEnquiry
-                            ? 'Sending enquiry...'
-                            : `Send ${engagementType} Enquiry`}
-                        </button>
-                      </div>
-                    </form>
-                  )}
-                </div>
-              </div>
-
-              {/* Optional Newsletter Sign-Up Section */}
-              <section
-                aria-label="Newsletter Sign-up"
-                className="rounded-2xl border border-[#E6E4DD] bg-white p-6 sm:p-8 flex flex-col lg:flex-row lg:items-center justify-between gap-6"
-              >
-                <div className="space-y-1 max-w-xl">
-                  <h2 className="text-xl font-display font-bold text-[#141413]">
-                    Subscribe to Stephanie’s Newsletter
-                  </h2>
-                  <p className="text-xs sm:text-sm text-[#575652]">
-                    Occasional field notes on WCAG 2.2 audits, disability policy across Africa, and
-                    new book releases.
-                  </p>
-                </div>
-
-                <div className="w-full lg:w-auto">
-                  {newsletterStatus === 'success' ? (
-                    <div
-                      role="status"
-                      aria-live="polite"
-                      className="inline-flex items-center gap-2 rounded-xl border border-emerald-500/40 bg-emerald-50 px-4 py-3 text-xs sm:text-sm font-semibold text-emerald-700"
-                    >
-                      <CheckCircle2 className="w-4 h-4 shrink-0 text-emerald-600" />
-                      <span>You are subscribed! Check your inbox to confirm.</span>
-                    </div>
-                  ) : (
-                    <form
-                      onSubmit={handleSubscribe}
-                      noValidate
-                      className="flex flex-col sm:flex-row items-stretch sm:items-center gap-3 w-full lg:w-auto"
-                    >
-                      <div className="flex flex-col gap-1.5">
-                        <label htmlFor="nl-email" className="sr-only">
-                          Email address for newsletter
-                        </label>
-                        <input
-                          id="nl-email"
-                          type="email"
-                          required
-                          aria-invalid={newsletterStatus === 'error'}
-                          aria-describedby={newsletterStatus === 'error' ? 'nl-email-error' : undefined}
-                          value={newsletterEmail}
-                          onChange={(e) => {
-                            setNewsletterEmail(e.target.value);
-                            if (newsletterStatus === 'error') {
-                              setNewsletterStatus('idle');
-                              setNewsletterErrorMessage('');
-                            }
-                          }}
-                          placeholder="Enter your email..."
-                          className={`px-4 py-2.5 text-sm rounded-lg min-w-[240px] outline-none transition-colors ${
-                            newsletterStatus === 'error'
-                              ? 'bg-red-50/50 border-2 border-red-500 text-[#141413]'
-                              : 'bg-[#FAF9F6] border border-[#E6E4DD] focus:border-[#141413]'
-                          }`}
-                        />
-                        <label className="flex items-center gap-1.5 text-[11px] text-[#575652]">
-                          <input
-                            type="checkbox"
-                            checked={newsletterConsent}
-                            onChange={(e) => setNewsletterConsent(e.target.checked)}
-                          />
-                          <span>I agree to receive email updates (unsubscribe anytime)</span>
-                        </label>
-                      </div>
-                      <button
-                        type="submit"
-                        disabled={newsletterStatus === 'loading'}
-                        className="px-5 py-2.5 text-xs font-semibold text-white bg-[#141413] hover:bg-[#3F3E3A] disabled:opacity-50 rounded-lg transition-colors cursor-pointer shrink-0 self-start"
-                      >
-                        {newsletterStatus === 'loading' ? 'Subscribing...' : 'Subscribe'}
-                      </button>
-                    </form>
-                  )}
-                  {newsletterStatus === 'error' && newsletterErrorMessage && (
-                    <p
-                      id="nl-email-error"
-                      role="alert"
-                      className="flex items-center gap-1.5 text-xs font-medium text-red-600 mt-2"
-                    >
-                      <AlertCircle className="w-3.5 h-3.5 shrink-0" />
-                      <span>{newsletterErrorMessage}</span>
-                    </p>
-                  )}
-                </div>
-              </section>
-
-              {/* Buyer FAQ Section on Enquiries Page (Collapsible Dropdown Accordion) */}
-              <section
-                aria-labelledby="contact-faq-heading"
-                className="border-t border-[#E6E4DD] pt-12 space-y-6"
-              >
-                <h2
-                  id="contact-faq-heading"
-                  className="text-2xl sm:text-3xl font-display font-bold tracking-tight text-[#141413]"
-                >
-                  Frequently Asked Questions Before Booking
-                </h2>
-
-                <div className="max-w-4xl divide-y divide-[#E6E4DD] border border-[#E6E4DD] rounded-2xl bg-white overflow-hidden">
-                  {BUYER_FAQ_ITEMS.map((faq, idx) => {
-                    const isOpen = openContactFaqIndex === idx;
-                    return (
-                      <div key={idx} className="transition-colors">
-                        <h3 className="m-0">
-                          <button
-                            type="button"
-                            onClick={() => setOpenContactFaqIndex(isOpen ? null : idx)}
-                            aria-expanded={isOpen}
-                            aria-controls={`contact-faq-panel-${idx}`}
-                            className="w-full px-5 sm:px-6 py-4 sm:py-5 flex items-center justify-between gap-4 text-left hover:bg-[#FAF9F6] transition-colors cursor-pointer"
-                          >
-                            <span className="flex items-baseline gap-3.5 pr-2">
-                              <span className="font-mono text-xs font-semibold text-[#575652] tabular-nums shrink-0">
-                                {idx + 1}.
-                              </span>
-                              <span className="text-sm sm:text-base font-display font-bold text-[#141413] leading-snug">
-                                {faq.question}
-                              </span>
-                            </span>
-                            <span
-                              className={`w-7 h-7 rounded-full border border-[#E6E4DD] flex items-center justify-center shrink-0 transition-colors ${
-                                isOpen
-                                  ? 'bg-[#141413] border-[#141413] text-white'
-                                  : 'bg-[#FAF9F6] text-[#141413]'
-                              }`}
-                            >
-                              <ChevronDown
-                                className={`w-3.5 h-3.5 transition-transform duration-200 ${
-                                  isOpen ? 'rotate-180' : ''
-                                }`}
-                              />
-                            </span>
-                          </button>
-                        </h3>
-                        {isOpen && (
-                          <div
-                            id={`contact-faq-panel-${idx}`}
-                            role="region"
-                            className="px-5 sm:px-6 pb-5 pt-1 sm:pl-14 text-xs sm:text-sm text-[#3F3E3A] leading-relaxed border-t border-[#FAF9F6]"
-                          >
-                            {faq.answer}
-                          </div>
-                        )}
-                      </div>
-                    );
-                  })}
-                </div>
-              </section>
-            </motion.div>
+            <ContactView
+              siteSettings={siteSettings}
+              defaultSubstackUrl={DEFAULT_SUBSTACK_URL}
+              engagementType={engagementType}
+              onChangeEngagementType={setEngagementType}
+              contactName={contactName}
+              onChangeContactName={setContactName}
+              contactEmail={contactEmail}
+              onChangeContactEmail={setContactEmail}
+              contactOrg={contactOrg}
+              onChangeContactOrg={setContactOrg}
+              timeline={timeline}
+              onChangeTimeline={setTimeline}
+              budgetRange={budgetRange}
+              onChangeBudgetRange={setBudgetRange}
+              contactMessage={contactMessage}
+              onChangeContactMessage={setContactMessage}
+              ndpaConsent={ndpaConsent}
+              onChangeNdpaConsent={setNdpaConsent}
+              sendConfirmationCopy={sendConfirmationCopy}
+              onChangeSendConfirmationCopy={setSendConfirmationCopy}
+              honeypotWebsite={honeypotWebsite}
+              onChangeHoneypotWebsite={setHoneypotWebsite}
+              formErrors={formErrors}
+              touchedFields={touchedFields}
+              onFieldBlur={handleFieldBlur}
+              onClearOrValidateField={handleClearOrValidateField}
+              isSubmittingEnquiry={isSubmittingEnquiry}
+              submittedInquiry={submittedInquiry}
+              onResetSubmittedInquiry={() => setSubmittedInquiry(null)}
+              onSubmitEnquiry={handleContactSubmit}
+              onOpenPrivacyModal={() => setIsPrivacyModalOpen(true)}
+              onDownloadMediaKit={() => {
+                downloadSpeakerMediaKitOnePager({
+                  bookingCalendarUrl: siteSettings.bookingCalendarUrl,
+                  linkedinUrl: siteSettings.linkedinUrl,
+                  substackUrl: siteSettings.substackUrl,
+                });
+                setDownloadedMediaKitContact(true);
+                setTimeout(() => setDownloadedMediaKitContact(false), 3000);
+              }}
+              downloadedMediaKit={downloadedMediaKitContact}
+              newsletterEmail={newsletterEmail}
+              onChangeNewsletterEmail={(val) => {
+                setNewsletterEmail(val);
+                if (newsletterStatus === 'error') {
+                  setNewsletterStatus('idle');
+                  setNewsletterErrorMessage('');
+                }
+              }}
+              newsletterConsent={newsletterConsent}
+              onChangeNewsletterConsent={setNewsletterConsent}
+              newsletterStatus={newsletterStatus}
+              newsletterErrorMessage={newsletterErrorMessage}
+              onSubmitNewsletter={handleSubscribe}
+              reduceMotion={prefersReduced}
+            />
           )}
 
           {/* ================================================================= */}

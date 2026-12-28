@@ -181,7 +181,6 @@ export function downloadSpeakerMediaKitOnePager(options?: {
       <div class="contact-chip">
         <div>Lagos, Nigeria &amp; Global Remote</div>
         <div><a href="mailto:stephanieegharevba83@gmail.com">stephanieegharevba83@gmail.com</a></div>
-        <div>+234 816 244 7467</div>
       </div>
     </header>
 

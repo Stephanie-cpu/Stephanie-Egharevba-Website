@@ -3,15 +3,26 @@ import { BookItem } from '../data/portfolioData';
 
 interface BookMockupProps {
   book: BookItem;
+  variant?: 'compact' | 'showcase';
 }
 
-export const BookMockup: React.FC<BookMockupProps> = ({ book }) => {
+export const BookMockup: React.FC<BookMockupProps> = ({ book, variant = 'compact' }) => {
+  const isShowcase = variant === 'showcase';
+
   return (
-    <div className="relative mx-auto w-full py-5 px-3 flex items-center justify-center bg-[#FAF9F6] rounded-xl overflow-hidden select-none">
+    <div
+      className={`relative mx-auto w-full flex items-center justify-center overflow-hidden select-none ${
+        isShowcase
+          ? 'py-4 px-2 bg-transparent'
+          : 'py-5 px-3 bg-[#FAF9F6] rounded-xl'
+      }`}
+    >
       {/* Floor contact shadow */}
       <div
         aria-hidden="true"
-        className="absolute bottom-2.5 w-44 sm:w-52 h-4 rounded-full bg-black/20 blur-md pointer-events-none"
+        className={`rounded-full bg-black/25 blur-md pointer-events-none absolute ${
+          isShowcase ? 'bottom-1 w-48 sm:w-56 h-5' : 'bottom-2.5 w-44 sm:w-52 h-4'
+        }`}
       />
 
       {/* 3D Physical Hardcover Book Object */}
@@ -19,7 +30,9 @@ export const BookMockup: React.FC<BookMockupProps> = ({ book }) => {
         {/* Book Spine Crease & Left Binding */}
         <div
           aria-hidden="true"
-          className="w-3 rounded-l-[4px] border-y border-l border-black/25 shrink-0"
+          className={`rounded-l-[4px] border-y border-l border-black/25 shrink-0 ${
+            isShowcase ? 'w-3.5' : 'w-3'
+          }`}
           style={{
             background: `linear-gradient(90deg, rgba(255,255,255,0.3) 0%, rgba(0,0,0,0.55) 50%, rgba(0,0,0,0.2) 100%), ${book.coverBg}`,
           }}
@@ -27,7 +40,11 @@ export const BookMockup: React.FC<BookMockupProps> = ({ book }) => {
 
         {/* Front Cover Plate */}
         <div
-          className="relative w-[196px] sm:w-[214px] h-[278px] rounded-r-[5px] border border-black/15 shadow-[12px_16px_32px_-6px_rgba(15,23,42,0.45)] overflow-hidden flex flex-col justify-between"
+          className={`relative rounded-r-[5px] border border-black/15 shadow-[12px_16px_32px_-6px_rgba(15,23,42,0.45)] overflow-hidden flex flex-col justify-between ${
+            isShowcase
+              ? 'w-[214px] sm:w-[244px] h-[300px] sm:h-[344px]'
+              : 'w-[196px] sm:w-[214px] h-[278px]'
+          }`}
           style={{ backgroundColor: book.coverBg }}
         >
           {book.coverImageUrl ? (
