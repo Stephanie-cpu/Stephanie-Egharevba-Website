@@ -323,12 +323,6 @@ async function startServer() {
     <priority>0.9</priority>
   </url>
   <url>
-    <loc>https://www.stephanieegharevba.com/blog</loc>
-    <lastmod>${today}</lastmod>
-    <changefreq>weekly</changefreq>
-    <priority>0.9</priority>
-  </url>
-  <url>
     <loc>https://www.stephanieegharevba.com/impact</loc>
     <lastmod>${today}</lastmod>
     <changefreq>monthly</changefreq>
@@ -668,10 +662,6 @@ async function startServer() {
 
     app.get('/books', (_req: Request, res: Response) => {
       sendHtmlRoute(path.join(distPath, 'books/index.html'), res);
-    });
-
-    app.get('/blog', (_req: Request, res: Response) => {
-      sendHtmlRoute(path.join(distPath, 'blog/index.html'), res);
     });
 
     app.get('/impact', (_req: Request, res: Response) => {

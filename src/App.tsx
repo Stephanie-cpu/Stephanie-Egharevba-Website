@@ -2,7 +2,6 @@ import React, { useState, useEffect, useRef } from 'react';
 import { AnimatePresence, motion, useReducedMotion } from 'motion/react';
 import {
   ArrowRight,
-  ArrowUpRight,
   BookOpen,
   Calendar,
   Check,
@@ -33,13 +32,11 @@ import {
   STEPHANIE_BOOKS,
   STEPHANIE_PORTRAITS,
 } from './data/portfolioData';
-import { BookMockup } from './components/BookMockup';
 import { WorkView } from './components/WorkView';
 import { EditorialPreloader } from './components/EditorialPreloader';
 import { SpeakingReaderModal } from './components/ProjectModals';
 import { PhotoGalleryPressKit } from './components/PhotoGalleryPressKit';
 import { StoryAndCvView } from './components/StoryAndCvView';
-import { BlogView } from './components/BlogView';
 import NavigationDrawer from './components/NavigationDrawer';
 import SocialMarqueeFooter from './components/SocialMarqueeFooter';
 import MyImpactSection from './components/MyImpactSection';
@@ -47,6 +44,7 @@ import { ImpactView } from './components/ImpactView';
 import { BooksView } from './components/BooksView';
 import { SpeakingView } from './components/SpeakingView';
 import { ContactView } from './components/ContactView';
+import { WorkTogetherSection } from './components/WorkTogetherSection';
 import { OfflineIndicator } from './components/PWAInstallButton';
 import {
   FloatingAccessibilityWidget,
@@ -70,7 +68,7 @@ const DEFAULT_SUBSTACK_URL = 'https://substack.com/@theunbiasproject';
 const DEFAULT_BOOKING_CALENDAR_URL = 'https://calendar.app.google/HMDVYAq5z6YdywrE9';
 
 const DEFAULT_SITE_SETTINGS: CmsSiteSettings = {
-  heroTagline: 'DIVERSITY & INCLUSION LEAD · SPEAKER · AUTHOR',
+  heroTagline: "Hello 👋 I'm Stephanie",
   heroQuote: 'Disability is not the problem, design is the problem.',
   heroSubtext:
     'Scaling digital accessibility, inclusive systems, and global talent pipelines.',
@@ -97,12 +95,10 @@ function getInitialPage(): PageId {
     pageParam === 'cms' ||
     pageParam === 'admin' ||
     path === '/cms' ||
-    path === '/admin' ||
-    path === '/blog-admin'
+    path === '/admin'
   ) {
     return 'cms';
   }
-  if (pageParam === 'blog' || path === '/blog') return 'blog';
   if (pageParam === 'gallery' || path === '/gallery') return 'gallery';
   if (pageParam === 'impact' || path === '/impact') return 'impact';
   if (
@@ -201,7 +197,6 @@ export default function App() {
   const [siteSettings, setSiteSettings] = useState<CmsSiteSettings>(DEFAULT_SITE_SETTINGS);
   const [cmsProjects, setCmsProjects] = useState<CmsProjectRecord[]>([]);
   const [cmsArticles, setCmsArticles] = useState<CmsArticleRecord[]>([]);
-  const [cmsEditPostId, setCmsEditPostId] = useState<string | null>(null);
   const [isPrivacyModalOpen, setIsPrivacyModalOpen] = useState<boolean>(false);
 
   // NDPA / GDPR Cookie & Privacy Consent Banner
@@ -318,6 +313,12 @@ export default function App() {
           setSiteSettings((prev) => ({
             ...prev,
             ...data,
+            heroTagline:
+              !data.heroTagline ||
+              data.heroTagline.trim().toUpperCase() ===
+                'DIVERSITY & INCLUSION LEAD · SPEAKER · AUTHOR'
+                ? DEFAULT_SITE_SETTINGS.heroTagline
+                : data.heroTagline,
             heroQuote: (data.heroQuote || prev.heroQuote).replace(/\s*—\s*/g, ', '),
             linkedinUrl: data.linkedinUrl || DEFAULT_LINKEDIN_URL,
             instagramUrl: data.instagramUrl || DEFAULT_INSTAGRAM_URL,
@@ -415,15 +416,6 @@ export default function App() {
         image: '/og_social_preview.jpg',
         path: '/books',
       },
-      blog: {
-        title: 'Digital Accessibility Blog | Stephanie Egharevba',
-        description:
-          'Field notes and essays by Stephanie Egharevba on WCAG 2.2 AA compliance, NGO-funded program accessibility, and the Nigerian Disability Act.',
-        keywords:
-          'NGO digital accessibility, WCAG 2.2 AA checklist African fintech, Nigerian Disability Act digital compliance, accessible grantmaking programs, The Unbias Project',
-        image: '/og_social_preview.jpg',
-        path: '/blog',
-      },
       gallery: {
         title: 'Speaker Media Kit & Photos | Stephanie Egharevba',
         description:
@@ -453,7 +445,7 @@ export default function App() {
       },
       cms: {
         title: 'Editorial CMS Portal | Stephanie Egharevba',
-        description: 'Editorial CMS Portal for managing blog posts, case studies, and site content.',
+        description: 'Editorial CMS Portal for managing case studies, press features, and site content.',
         keywords: 'Stephanie Egharevba CMS Portal',
         image: '/og_social_preview.jpg',
         path: '/cms',
@@ -487,21 +479,19 @@ export default function App() {
     setOrUpdateMeta('meta[property="og:description"]', 'property', 'og:description', finalDesc);
     setOrUpdateMeta('meta[property="og:image"]', 'property', 'og:image', fullImageUrl);
     setOrUpdateMeta('meta[property="og:url"]', 'property', 'og:url', fullPageUrl);
-    setOrUpdateMeta('meta[property="og:type"]', 'property', 'og:type', activePage === 'blog' ? 'article' : 'website');
+    setOrUpdateMeta('meta[property="og:type"]', 'property', 'og:type', 'website');
     setOrUpdateMeta('meta[name="twitter:card"]', 'name', 'twitter:card', 'summary_large_image');
     setOrUpdateMeta('meta[name="twitter:title"]', 'name', 'twitter:title', finalTitle);
     setOrUpdateMeta('meta[name="twitter:description"]', 'name', 'twitter:description', finalDesc);
     setOrUpdateMeta('meta[name="twitter:image"]', 'name', 'twitter:image', fullImageUrl);
 
-    if (activePage !== 'blog') {
-      let canonicalLink = document.querySelector('link[rel="canonical"]') as HTMLLinkElement | null;
-      if (!canonicalLink) {
-        canonicalLink = document.createElement('link');
-        canonicalLink.setAttribute('rel', 'canonical');
-        document.head.appendChild(canonicalLink);
-      }
-      canonicalLink.setAttribute('href', fullPageUrl);
+    let canonicalLink = document.querySelector('link[rel="canonical"]') as HTMLLinkElement | null;
+    if (!canonicalLink) {
+      canonicalLink = document.createElement('link');
+      canonicalLink.setAttribute('rel', 'canonical');
+      document.head.appendChild(canonicalLink);
     }
+    canonicalLink.setAttribute('href', fullPageUrl);
 
     // Dynamic JSON-LD Schema Markup (WebSite, Person, Service, Book, FAQPage)
     let schemaEl = document.getElementById('dynamic-page-schema') as HTMLScriptElement | null;
@@ -672,7 +662,6 @@ export default function App() {
         work: '/work',
         speaking: '/speaking',
         books: '/books',
-        blog: '/blog',
         gallery: '/gallery',
         contact: '/enquiries',
         impact: '/impact',
@@ -1086,17 +1075,37 @@ export default function App() {
                         transition={{ duration: 0.55, ease: EASE_EDITORIAL }}
                         className="space-y-4"
                       >
-                        <p className="text-[11px] sm:text-xs font-semibold uppercase tracking-[0.09em] text-[#575652]">
-                          {siteSettings.heroTagline}
-                        </p>
-
                         <h1
-                          className="font-display font-bold tracking-[-0.035em] leading-[1.02] text-[#141413]"
+                          className="font-display font-bold tracking-[-0.035em] leading-[1.05] text-[#141413]"
                           style={{
                             fontSize: 'clamp(2.75rem, 6.2vw, 4.75rem)',
                           }}
                         >
-                          Stephanie Egharevba
+                          {siteSettings.heroTagline.split('👋').map((segment, index, parts) => (
+                            <React.Fragment key={index}>
+                              {segment}
+                              {index < parts.length - 1 && (
+                                <motion.span
+                                  aria-hidden="true"
+                                  className="inline-block"
+                                  style={{ transformOrigin: '70% 70%' }}
+                                  initial={{ rotate: 0 }}
+                                  whileInView={
+                                    prefersReduced || a11yPrefs.reduceMotion
+                                      ? { rotate: 0 }
+                                      : { rotate: [0, 20, -10, 20, -8, 14, 0] }
+                                  }
+                                  viewport={{ once: false, amount: 0.4 }}
+                                  transition={{
+                                    duration: 1.15,
+                                    ease: 'easeInOut',
+                                  }}
+                                >
+                                  👋
+                                </motion.span>
+                              )}
+                            </React.Fragment>
+                          ))}
                         </h1>
 
                         <p className="font-sans text-lg sm:text-xl text-[#3F3E3A] leading-[1.55] max-w-[42ch]">
@@ -1258,208 +1267,18 @@ export default function App() {
                 </div>
               </motion.section>
 
-              {/* SECTION 3: "WHAT STEPHANIE DOES" - EDITORIAL PRACTICE CARDS */}
-              <motion.section
-                initial={a11yPrefs.reduceMotion ? false : { opacity: 0, y: 36 }}
-                whileInView={{ opacity: 1, y: 0 }}
-                viewport={{ once: true, margin: '-70px' }}
-                transition={{ duration: 0.75, ease: EASE_EDITORIAL }}
-                className="border-t border-[#E6E4DD] bg-white py-12 sm:py-20 lg:py-24"
-              >
-                <div className="max-w-[1200px] mx-auto px-4 sm:px-6 space-y-8 sm:space-y-10">
-                  <motion.div
-                    initial={a11yPrefs.reduceMotion ? false : { opacity: 0, y: 20 }}
-                    whileInView={{ opacity: 1, y: 0 }}
-                    viewport={{ once: true, margin: '-60px' }}
-                    transition={{ duration: 0.6, ease: EASE_EDITORIAL }}
-                    className="flex flex-col sm:flex-row sm:items-end justify-between gap-4"
-                  >
-                    <h2 className="text-2xl sm:text-3xl font-display font-bold tracking-tight text-[#141413]">
-                      What Stephanie Does
-                    </h2>
-                    <a
-                      href="/work"
-                      onClick={(e) => {
-                        e.preventDefault();
-                        navigateTo('work');
-                      }}
-                      aria-label="Explore WCAG Case Studies and Interactive Contrast Lab"
-                      className="text-sm font-semibold text-[#141413] hover:text-[#575652] transition-colors inline-flex items-center gap-1.5 cursor-pointer self-start sm:self-auto"
-                    >
-                      <span>Explore WCAG Case Studies &amp; Contrast Lab</span>
-                      <ArrowRight className="w-4 h-4" />
-                    </a>
-                  </motion.div>
-
-                  <div className="grid grid-cols-1 md:grid-cols-2 gap-5 sm:gap-6">
-                    {/* Card 1: WCAG & Digital Accessibility */}
-                    <motion.div
-                      initial={prefersReduced ? false : { opacity: 0, y: 18 }}
-                      whileInView={{ opacity: 1, y: 0 }}
-                      viewport={{ once: true, margin: '-40px' }}
-                      transition={
-                        prefersReduced
-                          ? { duration: 0 }
-                          : { duration: 0.38, delay: 0, ease: EASE_EDITORIAL }
-                      }
-                      onClick={() => navigateTo('work')}
-                      role="button"
-                      tabIndex={0}
-                      aria-label="Explore WCAG and Digital Accessibility case studies"
-                      onKeyDown={(e) => {
-                        if (e.key === 'Enter' || e.key === ' ') {
-                          e.preventDefault();
-                          navigateTo('work');
-                        }
-                      }}
-                      className="group p-6 sm:p-8 rounded-2xl bg-white border border-[#E6E4DD] hover:border-[#141413] transition-colors duration-200 flex flex-col justify-between space-y-6 cursor-pointer"
-                    >
-                      <div className="space-y-3">
-                        <div className="text-xs font-medium text-[#575652]">
-                          Rushbox &amp; Enterprise Platforms
-                        </div>
-                        <h3 className="text-xl sm:text-2xl font-display font-bold tracking-tight text-[#141413]">
-                          WCAG &amp; Digital Accessibility Audits
-                        </h3>
-                        <p className="text-[14px] sm:text-[15px] text-[#3F3E3A] leading-relaxed">
-                          End-to-end WCAG 2.1 and 2.2 Level AA accessibility auditing for web and
-                          mobile platforms, uncovering keyboard focus traps, screen-reader barriers,
-                          and shipping remediated user journeys across Nigeria and Africa.
-                        </p>
-                      </div>
-
-                      <div className="pt-4 border-t border-[#E6E4DD] flex items-center justify-between text-xs font-semibold text-[#141413] group-hover:text-[#575652] transition-colors">
-                        <span>Explore WCAG Case Studies &amp; Contrast Lab</span>
-                        <ArrowRight className="w-4 h-4 transition-transform group-hover:translate-x-1" />
-                      </div>
-                    </motion.div>
-
-                    {/* Card 2: D&I Strategy & Policy */}
-                    <motion.div
-                      initial={prefersReduced ? false : { opacity: 0, y: 18 }}
-                      whileInView={{ opacity: 1, y: 0 }}
-                      viewport={{ once: true, margin: '-40px' }}
-                      transition={
-                        prefersReduced
-                          ? { duration: 0 }
-                          : { duration: 0.38, delay: 0.08, ease: EASE_EDITORIAL }
-                      }
-                      onClick={() => navigateTo('work')}
-                      role="button"
-                      tabIndex={0}
-                      aria-label="Explore Inclusive Program and D&I Strategy Advisory case studies"
-                      onKeyDown={(e) => {
-                        if (e.key === 'Enter' || e.key === ' ') {
-                          e.preventDefault();
-                          navigateTo('work');
-                        }
-                      }}
-                      className="group p-6 sm:p-8 rounded-2xl bg-white border border-[#E6E4DD] hover:border-[#141413] transition-colors duration-200 flex flex-col justify-between space-y-6 cursor-pointer"
-                    >
-                      <div className="space-y-3">
-                        <div className="text-xs font-medium text-[#575652]">
-                          Mastercard Foundation &amp; NGO Advisory
-                        </div>
-                        <h3 className="text-xl sm:text-2xl font-display font-bold tracking-tight text-[#141413]">
-                          Inclusive Program &amp; D&amp;I Advisory
-                        </h3>
-                        <p className="text-[14px] sm:text-[15px] text-[#3F3E3A] leading-relaxed">
-                          Promoting disability inclusion across NGOs, foundations, and the Youth
-                          Advisory Council through accessible grantmaking portals, inclusive
-                          communication, and workforce placement governance.
-                        </p>
-                      </div>
-
-                      <div className="pt-4 border-t border-[#E6E4DD] flex items-center justify-between text-xs font-semibold text-[#141413] group-hover:text-[#575652] transition-colors">
-                        <span>Review Inclusive Program Case Studies</span>
-                        <ArrowRight className="w-4 h-4 transition-transform group-hover:translate-x-1" />
-                      </div>
-                    </motion.div>
-
-                    {/* Card 3: Keynotes & Speaking */}
-                    <motion.div
-                      initial={prefersReduced ? false : { opacity: 0, y: 18 }}
-                      whileInView={{ opacity: 1, y: 0 }}
-                      viewport={{ once: true, margin: '-40px' }}
-                      transition={
-                        prefersReduced
-                          ? { duration: 0 }
-                          : { duration: 0.38, delay: 0.16, ease: EASE_EDITORIAL }
-                      }
-                      onClick={() => navigateTo('speaking')}
-                      role="button"
-                      tabIndex={0}
-                      aria-label="Explore Keynote Speaking and Executive Stages engagements"
-                      onKeyDown={(e) => {
-                        if (e.key === 'Enter' || e.key === ' ') {
-                          e.preventDefault();
-                          navigateTo('speaking');
-                        }
-                      }}
-                      className="group p-6 sm:p-8 rounded-2xl bg-white border border-[#E6E4DD] hover:border-[#141413] transition-colors duration-200 flex flex-col justify-between space-y-6 cursor-pointer"
-                    >
-                      <div className="space-y-3">
-                        <div className="text-xs font-medium text-[#575652]">
-                          Sessionize Top 3% Global Speaker
-                        </div>
-                        <h3 className="text-xl sm:text-2xl font-display font-bold tracking-tight text-[#141413]">
-                          Keynote Speaking &amp; Executive Stages
-                        </h3>
-                        <p className="text-[14px] sm:text-[15px] text-[#3F3E3A] leading-relaxed">
-                          High-authority keynotes on AI accessibility, inclusive product leadership,
-                          and resilient ecosystems delivered across Africa’s premier technology stages.
-                        </p>
-                      </div>
-
-                      <div className="pt-4 border-t border-[#E6E4DD] flex items-center justify-between text-xs font-semibold text-[#141413] group-hover:text-[#575652] transition-colors">
-                        <span>Watch Keynotes &amp; Speaking Topics</span>
-                        <ArrowRight className="w-4 h-4 transition-transform group-hover:translate-x-1" />
-                      </div>
-                    </motion.div>
-
-                    {/* Card 4: Frameworks & Toolkits */}
-                    <motion.div
-                      initial={prefersReduced ? false : { opacity: 0, y: 18 }}
-                      whileInView={{ opacity: 1, y: 0 }}
-                      viewport={{ once: true, margin: '-40px' }}
-                      transition={
-                        prefersReduced
-                          ? { duration: 0 }
-                          : { duration: 0.38, delay: 0.24, ease: EASE_EDITORIAL }
-                      }
-                      onClick={() => navigateTo('books')}
-                      role="button"
-                      tabIndex={0}
-                      aria-label="Explore Published Frameworks and Accessibility Toolkits"
-                      onKeyDown={(e) => {
-                        if (e.key === 'Enter' || e.key === ' ') {
-                          e.preventDefault();
-                          navigateTo('books');
-                        }
-                      }}
-                      className="group p-6 sm:p-8 rounded-2xl bg-white border border-[#E6E4DD] hover:border-[#141413] transition-colors duration-200 flex flex-col justify-between space-y-6 cursor-pointer"
-                    >
-                      <div className="space-y-3">
-                        <div className="text-xs font-medium text-[#575652]">
-                          Published Frameworks &amp; Selar Editions
-                        </div>
-                        <h3 className="text-xl sm:text-2xl font-display font-bold tracking-tight text-[#141413]">
-                          Frameworks &amp; Accessibility Toolkits
-                        </h3>
-                        <p className="text-[14px] sm:text-[15px] text-[#3F3E3A] leading-relaxed">
-                          Ready-to-deploy WCAG audit checklists, semantic HTML engineering guides,
-                          and executive playbooks built for product teams and founders.
-                        </p>
-                      </div>
-
-                      <div className="pt-4 border-t border-[#E6E4DD] flex items-center justify-between text-xs font-semibold text-[#141413] group-hover:text-[#575652] transition-colors">
-                        <span>Explore Accessibility Books &amp; Toolkits</span>
-                        <ArrowRight className="w-4 h-4 transition-transform group-hover:translate-x-1" />
-                      </div>
-                    </motion.div>
-                  </div>
-                </div>
-              </motion.section>
+              {/* SECTION 3: "HERE'S HOW WE CAN WORK TOGETHER" - MINIMALIST 3-CARD SHOWCASE */}
+              <WorkTogetherSection
+                onNavigate={navigateTo}
+                onDownloadMediaKit={() =>
+                  downloadSpeakerMediaKitOnePager({
+                    bookingCalendarUrl: siteSettings.bookingCalendarUrl,
+                    linkedinUrl: siteSettings.linkedinUrl,
+                    substackUrl: siteSettings.substackUrl,
+                  })
+                }
+                reduceMotion={a11yPrefs.reduceMotion}
+              />
 
               {/* FLAGSHIP INITIATIVE & WEBINARS SPOTLIGHT: BUILDING PRODUCTS THAT REFUSE TO LEAVE ANYONE BEHIND */}
               <motion.section
@@ -1631,76 +1450,6 @@ export default function App() {
                 </div>
               </motion.section>
 
-
-              {/* SECTION 4: BOOKS & TOOLKITS */}
-              <motion.section
-                initial={a11yPrefs.reduceMotion ? false : { opacity: 0, y: 36 }}
-                whileInView={{ opacity: 1, y: 0 }}
-                viewport={{ once: true, margin: '-70px' }}
-                transition={{ duration: 0.75, ease: EASE_EDITORIAL }}
-                className="max-w-[1200px] mx-auto px-4 sm:px-6 py-12 sm:py-20 lg:py-24 space-y-8 sm:space-y-10 border-t border-[#E6E4DD]"
-              >
-                <motion.div
-                  initial={a11yPrefs.reduceMotion ? false : { opacity: 0, y: 20 }}
-                  whileInView={{ opacity: 1, y: 0 }}
-                  viewport={{ once: true, margin: '-60px' }}
-                  transition={{ duration: 0.6, ease: EASE_EDITORIAL }}
-                  className="flex flex-col sm:flex-row sm:items-end justify-between gap-4"
-                >
-                  <h2 className="text-2xl sm:text-3xl font-display font-bold tracking-tight text-[#141413]">
-                    Books &amp; Toolkits
-                  </h2>
-
-                  <button
-                    type="button"
-                    onClick={() => navigateTo('books')}
-                    aria-label="View complete publication details and Selar book list"
-                    className="text-sm font-semibold text-[#141413] hover:text-[#575652] transition-colors inline-flex items-center gap-1.5 cursor-pointer self-start sm:self-auto"
-                  >
-                    <span>View Complete Publication Details</span>
-                    <ArrowRight className="w-4 h-4" />
-                  </button>
-                </motion.div>
-
-                <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-                  {STEPHANIE_BOOKS.map((book, idx) => (
-                    <motion.a
-                      key={book.id}
-                      href={book.selarUrl}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      aria-label={`Get ${book.title} on Selar (opens in new tab)`}
-                      initial={a11yPrefs.reduceMotion ? false : { opacity: 0, y: 28 }}
-                      whileInView={{ opacity: 1, y: 0 }}
-                      viewport={{ once: true, margin: '-50px' }}
-                      transition={{ duration: 0.65, delay: idx * 0.12, ease: EASE_EDITORIAL }}
-                      className="group p-6 sm:p-8 rounded-2xl bg-white border border-[#E6E4DD] hover:border-[#141413] transition-colors duration-200 flex flex-col justify-between space-y-6"
-                    >
-                      <div className="space-y-6">
-                        <div className="text-xs font-medium text-[#575652]">
-                          {book.tag}
-                        </div>
-
-                        {/* Physical 2D/3D Hardcover Book Mockup */}
-                        <BookMockup book={book} />
-
-                        {/* Title */}
-                        <div className="pt-1">
-                          <h3 className="text-xl font-display font-bold tracking-tight text-[#141413] group-hover:text-[#575652] transition-colors">
-                            {book.title}
-                          </h3>
-                        </div>
-                      </div>
-
-                      <div className="pt-4 border-t border-[#E6E4DD] flex items-center justify-between text-xs font-semibold text-[#141413] group-hover:text-[#575652] transition-colors">
-                        <span>Buy {book.title} on Selar</span>
-                        <ArrowUpRight className="w-4 h-4 transition-transform group-hover:translate-x-0.5 group-hover:-translate-y-0.5" />
-                      </div>
-                    </motion.a>
-                  ))}
-                </div>
-              </motion.section>
-
               {/* SECTION 5: MY IMPACT */}
               <MyImpactSection
                 onNavigateToImpact={() => navigateTo('impact')}
@@ -1805,31 +1554,6 @@ export default function App() {
           {/* ================================================================= */}
           {activePage === 'books' && (
             <BooksView onNavigate={navigateTo} reduceMotion={prefersReduced} />
-          )}
-
-          {/* ================================================================= */}
-          {/* PAGE 4B: BLOG & FIELD NOTES (THE UNBIAS DISPATCH)                 */}
-          {/* ================================================================= */}
-          {activePage === 'blog' && (
-            <motion.div
-              key="page-blog"
-              initial={{ opacity: 0, y: 10 }}
-              animate={{ opacity: 1, y: 0 }}
-              exit={{ opacity: 0, y: -10 }}
-              transition={{ duration: 0.3, ease: EASE_EDITORIAL }}
-            >
-              <BlogView
-                cmsArticles={cmsArticles}
-                substackUrl={siteSettings.substackUrl || DEFAULT_SUBSTACK_URL}
-                onDiscussArticle={(articleTitle) =>
-                  handleInquireWithContext(articleTitle, 'Media & Press')
-                }
-                onOpenCmsPortal={(editId) => {
-                  if (editId) setCmsEditPostId(editId);
-                  navigateTo('cms');
-                }}
-              />
-            </motion.div>
           )}
 
           {/* ================================================================= */}
@@ -1941,7 +1665,7 @@ export default function App() {
           )}
 
           {/* ================================================================= */}
-          {/* PAGE: EDITORIAL CMS PORTAL (/cms, /admin, /blog-admin)            */}
+          {/* PAGE: EDITORIAL CMS PORTAL (/cms, /admin)                         */}
           {/* ================================================================= */}
           {activePage === 'cms' && (
             <motion.div
@@ -1956,8 +1680,6 @@ export default function App() {
                 siteSettings={siteSettings}
                 cmsProjects={cmsProjects}
                 cmsArticles={cmsArticles}
-                initialEditPostId={cmsEditPostId}
-                onClearInitialEditPostId={() => setCmsEditPostId(null)}
               />
             </motion.div>
           )}

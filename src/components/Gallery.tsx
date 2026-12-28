@@ -266,8 +266,6 @@ function GalleryRoot({
     dragState.current.active = false;
   };
 
-  const activeItem = items[activeIndex];
-
   return (
     <section
       aria-label={ariaLabel}
@@ -380,42 +378,27 @@ function GalleryRoot({
         </div>
       </div>
 
-      {/* Bottom Caption + Controls Strip */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-t border-[#E6E4DD] pt-4">
-        <div className="min-w-0">
-          {activeItem && (
-            <p className="text-xs sm:text-sm font-medium text-[#141413] truncate">
-              {activeItem.caption || activeItem.alt}
-            </p>
-          )}
-        </div>
+      {/* Bottom Navigation Controls (No Description or Image Counter) */}
+      <div className="flex items-center justify-center gap-3 pt-2">
+        <button
+          type="button"
+          onClick={() => scrollToIndex(Math.max(0, activeIndex - 1))}
+          disabled={activeIndex === 0}
+          aria-label="Previous gallery item"
+          className="w-10 h-10 rounded-full border border-[#E6E4DD] hover:border-[#141413] disabled:opacity-35 bg-white text-[#141413] flex items-center justify-center transition-colors cursor-pointer"
+        >
+          <ArrowLeft className="w-4 h-4" aria-hidden="true" />
+        </button>
 
-        <div className="flex items-center gap-2 shrink-0">
-          <button
-            type="button"
-            onClick={() => scrollToIndex(Math.max(0, activeIndex - 1))}
-            disabled={activeIndex === 0}
-            aria-label="Previous gallery item"
-            className="w-9 h-9 rounded-full border border-[#E6E4DD] hover:border-[#141413] disabled:opacity-35 bg-white text-[#141413] flex items-center justify-center transition-colors cursor-pointer"
-          >
-            <ArrowLeft className="w-4 h-4" aria-hidden="true" />
-          </button>
-
-          <span className="font-mono text-xs text-[#575652] tabular-nums px-2">
-            {String(activeIndex + 1).padStart(2, '0')} /{' '}
-            {String(items.length).padStart(2, '0')}
-          </span>
-
-          <button
-            type="button"
-            onClick={() => scrollToIndex(Math.min(items.length - 1, activeIndex + 1))}
-            disabled={activeIndex === items.length - 1}
-            aria-label="Next gallery item"
-            className="w-9 h-9 rounded-full border border-[#E6E4DD] hover:border-[#141413] disabled:opacity-35 bg-white text-[#141413] flex items-center justify-center transition-colors cursor-pointer"
-          >
-            <ArrowRight className="w-4 h-4" aria-hidden="true" />
-          </button>
-        </div>
+        <button
+          type="button"
+          onClick={() => scrollToIndex(Math.min(items.length - 1, activeIndex + 1))}
+          disabled={activeIndex === items.length - 1}
+          aria-label="Next gallery item"
+          className="w-10 h-10 rounded-full border border-[#E6E4DD] hover:border-[#141413] disabled:opacity-35 bg-white text-[#141413] flex items-center justify-center transition-colors cursor-pointer"
+        >
+          <ArrowRight className="w-4 h-4" aria-hidden="true" />
+        </button>
       </div>
     </section>
   );

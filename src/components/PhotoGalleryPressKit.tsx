@@ -142,7 +142,6 @@ export const PhotoGalleryPressKit: React.FC<PhotoGalleryPressKitProps> = ({
               key={photo.id}
               src={photo.src}
               alt={photo.caption || photo.title}
-              caption={photo.title}
               width={1200}
               height={900}
               onClick={() => setSelectedPhoto(photo)}

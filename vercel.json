@@ -10,8 +10,6 @@
     { "source": "/impact", "destination": "/impact/index.html" },
     { "source": "/story", "destination": "/story/index.html" },
     { "source": "/cv", "destination": "/cv/index.html" },
-    { "source": "/blog", "destination": "/blog/index.html" },
-    { "source": "/blog-admin", "destination": "/index.html" },
     { "source": "/contact", "destination": "/contact/index.html" },
     { "source": "/enquiries", "destination": "/enquiries/index.html" },
     { "source": "/((?!api/|assets/|manifest\\.webmanifest|sw\\.js|workbox-.*|pwa-.*|apple-touch-icon\\.png|favicon\\.svg|og_social_preview\\.jpg|robots\\.txt|sitemap\\.xml).*)", "destination": "/index.html" }

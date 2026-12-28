@@ -31,7 +31,7 @@ interface StoryAndCvViewProps {
 const EASE_EDITORIAL: [number, number, number, number] = [0.16, 1, 0.3, 1];
 
 const SIGNATURE_QUOTE =
-  'When we build environments without accessibility, we are actively designing exclusion.';
+  "At the heart of what I do is a realisation that people with disabilities are God's people with goals, visions, and futures, and removing exclusion is helping these futures to thrive.";
 
 // Exact skills & tools mapped to each role for Interactive Timeline Hover
 const ROLE_SKILLS_MAP: Record<string, string[]> = {
@@ -364,201 +364,236 @@ export const StoryAndCvView: React.FC<StoryAndCvViewProps> = ({
             transition={{ duration: 0.2, ease: EASE_EDITORIAL }}
             className="space-y-14"
           >
-            {/* BEAT 1: "Architectures of Exclusion." */}
+            {/* BEAT 1 (TOP): "From Campus Policy to Continental Scale." */}
             <motion.article
               initial={{ opacity: 0, y: 18 }}
               whileInView={{ opacity: 1, y: 0 }}
               viewport={{ once: true, margin: '-60px' }}
               transition={{ duration: 0.5, ease: EASE_EDITORIAL }}
-              className="grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-14 items-center bg-white border border-[#E6E4DD] rounded-3xl p-7 sm:p-12"
+              className="grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-12 items-center bg-white border border-[#E6E4DD] rounded-3xl p-6 sm:p-10 lg:p-14"
             >
-              <div className="lg:col-span-7 space-y-5">
+              {/* Left Column: Concise Headline + Inline Avatars, Oversized Metric, 1-Line Caption & Compact Highlight Box */}
+              <div className="lg:col-span-7 flex flex-col items-start space-y-6">
+                {/* 2-Line Headline with Inline Overlapping Avatar Cluster */}
                 <h2
-                  className="font-display font-bold tracking-[-0.03em] text-[#141413] leading-[1.08]"
-                  style={{ fontSize: 'clamp(1.85rem, 3.6vw, 2.75rem)' }}
+                  className="font-display font-bold tracking-[-0.03em] text-[#141413] leading-[1.12]"
+                  style={{ fontSize: 'clamp(1.65rem, 3.1vw, 2.35rem)' }}
+                >
+                  <span className="block">From campus policy</span>
+                  <span className="inline-flex flex-wrap items-center gap-3">
+                    <span>to continental scale</span>
+                    <span
+                      className="inline-flex items-center -space-x-2 align-middle"
+                      aria-hidden="true"
+                    >
+                      {[
+                        STEPHANIE_PORTRAITS[0],
+                        STEPHANIE_PORTRAITS[1],
+                        STEPHANIE_PORTRAITS[3],
+                      ].map((portrait, pIdx) => (
+                        <img
+                          key={portrait.id}
+                          src={portrait.src}
+                          alt=""
+                          loading="lazy"
+                          referrerPolicy="no-referrer"
+                          className="w-8 h-8 sm:w-9 sm:h-9 rounded-full object-cover object-top ring-2 ring-white border border-[#E6E4DD] bg-[#F2EFE9]"
+                          style={{ zIndex: 3 - pIdx }}
+                        />
+                      ))}
+                    </span>
+                  </span>
+                </h2>
+
+                {/* Oversized Primary Scale Metric + Single-Line Subtitle */}
+                <div className="space-y-2">
+                  <div
+                    className="font-display font-bold tracking-[-0.05em] leading-[0.92] text-[#141413]"
+                    style={{ fontSize: 'clamp(4rem, 8.2vw, 6.75rem)' }}
+                  >
+                    <AnimatedStatCounter target={3500} suffix="+" />
+                  </div>
+                  <p className="font-display font-semibold text-base sm:text-lg text-[#3F3E3A]">
+                    Builders, leaders &amp; communities reached across Africa
+                  </p>
+                </div>
+
+                {/* Subtle Hairline Divider */}
+                <div className="w-full max-w-sm border-t border-[#E6E4DD]" aria-hidden="true" />
+
+                {/* Single Compact Bottom Highlight Box */}
+                <div className="w-full sm:w-auto max-w-md rounded-2xl bg-[#FAF9F6] border border-[#E6E4DD] px-4 py-3.5 flex items-center gap-3.5">
+                  <div className="w-12 h-12 rounded-xl bg-[#141413] text-[#FAF9F6] flex flex-col items-center justify-center shrink-0 leading-none">
+                    <span className="font-display font-bold text-xs tracking-tight">Top 3%</span>
+                    <span className="text-[9px] text-[#D4D2CC] mt-0.5">Global</span>
+                  </div>
+                  <div className="min-w-0 space-y-0.5">
+                    <p className="font-display font-bold text-sm sm:text-[15px] text-[#141413] leading-snug tabular-nums">
+                      300+ builders · 200+ alumni · 3,000+ reached
+                    </p>
+                    <p className="text-xs text-[#575652] leading-snug">
+                      Keynotes, accessibility audits &amp; inclusive communities
+                    </p>
+                  </div>
+                </div>
+              </div>
+
+              {/* Right Column: Minimalist Speech-Bubble Framed Editorial Portrait */}
+              <div className="lg:col-span-5 flex items-center justify-center">
+                <div className="relative w-full max-w-[360px] pb-6">
+                  <div className="relative aspect-[4/4.3] w-full rounded-[28px] border-[1.5px] border-[#141413] bg-[#F2EFE9] p-2.5 sm:p-3 shadow-[0_22px_50px_-24px_rgba(20,20,19,0.2)]">
+                    <div className="w-full h-full rounded-[18px] overflow-hidden bg-[#E6E4DD]">
+                      <img
+                        src={STEPHANIE_PORTRAITS[1].src}
+                        alt={STEPHANIE_PORTRAITS[1].caption}
+                        loading="lazy"
+                        referrerPolicy="no-referrer"
+                        className="w-full h-full object-cover object-top"
+                      />
+                    </div>
+                  </div>
+
+                  {/* Seamless Minimalist Speech-Bubble Pointer */}
+                  <svg
+                    aria-hidden="true"
+                    viewBox="0 0 44 26"
+                    className="absolute bottom-0 left-10 w-11 h-[26px] pointer-events-none"
+                    fill="none"
+                  >
+                    <path
+                      d="M 2 0 L 2 23 L 38 0 Z"
+                      fill="#F2EFE9"
+                    />
+                    <path
+                      d="M 2 2 L 2 23 L 38 2"
+                      stroke="#141413"
+                      strokeWidth="1.5"
+                      strokeLinecap="round"
+                      strokeLinejoin="round"
+                    />
+                  </svg>
+                </div>
+              </div>
+            </motion.article>
+
+            {/* BEAT 2 (MIDDLE): SIGNATURE THESIS MANIFESTO BANNER */}
+            <motion.section
+              aria-label="Signature Thesis"
+              initial={{ opacity: 0, y: 18 }}
+              whileInView={{ opacity: 1, y: 0 }}
+              viewport={{ once: true, margin: '-60px' }}
+              transition={{ duration: 0.55, ease: EASE_EDITORIAL }}
+              className="relative overflow-hidden rounded-[28px] sm:rounded-[40px] bg-[#141413] border border-[#141413] dark:border-[#262C3A] text-[#FAF9F6] px-6 sm:px-12 lg:px-16 py-16 sm:py-24 lg:py-28 flex flex-col items-center justify-center text-center"
+            >
+              {/* Subtle Centered Minimalist Heart Outline Backdrop */}
+              <svg
+                aria-hidden="true"
+                viewBox="0 0 360 330"
+                fill="none"
+                className="pointer-events-none select-none absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 w-[230px] sm:w-[320px] lg:w-[380px] h-auto"
+              >
+                <path
+                  d="M180 308C180 308 32 214 32 108C32 56 72 20 120 20C149 20 171 36 180 56C189 36 211 20 240 20C288 20 328 56 328 108C328 214 180 308 180 308Z"
+                  stroke="#FAF9F6"
+                  strokeOpacity="0.09"
+                  strokeWidth="10"
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                />
+              </svg>
+
+              <div className="relative z-10 max-w-4xl mx-auto space-y-6">
+                <blockquote
+                  className="font-display font-bold tracking-[-0.03em] leading-[1.18] text-[#FAF9F6] text-balance"
+                  style={{ fontSize: 'clamp(1.45rem, 3.2vw, 2.65rem)' }}
+                >
+                  {SIGNATURE_QUOTE}
+                </blockquote>
+
+                <div className="pt-1 flex items-center justify-center">
+                  <button
+                    type="button"
+                    onClick={handleCopySignatureQuote}
+                    className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full text-xs font-medium text-[#D4D2CC] hover:text-[#FAF9F6] border border-white/15 hover:border-white/35 transition-colors cursor-pointer"
+                  >
+                    {copiedQuote ? (
+                      <>
+                        <Check className="w-3.5 h-3.5 text-emerald-400" />
+                        <span className="text-emerald-300">Copied</span>
+                      </>
+                    ) : (
+                      <>
+                        <Copy className="w-3.5 h-3.5" />
+                        <span>Copy Quote</span>
+                      </>
+                    )}
+                  </button>
+                </div>
+              </div>
+            </motion.section>
+
+            {/* BEAT 3 (BOTTOM): "Architectures of Exclusion." (Concise Editorial Redesign) */}
+            <motion.article
+              initial={{ opacity: 0, y: 18 }}
+              whileInView={{ opacity: 1, y: 0 }}
+              viewport={{ once: true, margin: '-60px' }}
+              transition={{ duration: 0.5, ease: EASE_EDITORIAL }}
+              className="grid grid-cols-1 lg:grid-cols-12 gap-8 sm:gap-10 lg:gap-12 items-center bg-white border border-[#E6E4DD] rounded-3xl p-6 sm:p-10 lg:p-14"
+            >
+              {/* Left Column: Clean Studio Portrait */}
+              <div className="lg:col-span-5">
+                <div className="relative aspect-[4/4.5] w-full rounded-2xl overflow-hidden bg-[#F2EFE9]">
+                  <img
+                    src={STEPHANIE_PORTRAITS[0].src}
+                    alt={STEPHANIE_PORTRAITS[0].caption}
+                    loading="lazy"
+                    referrerPolicy="no-referrer"
+                    className="w-full h-full object-cover object-top"
+                  />
+                </div>
+              </div>
+
+              {/* Right Column: Concise Editorial Breakdown */}
+              <div className="lg:col-span-7 space-y-6">
+                <h2
+                  className="font-display font-bold tracking-[-0.03em] text-[#141413] leading-[1.08] text-balance"
+                  style={{ fontSize: 'clamp(1.8rem, 3.4vw, 2.6rem)' }}
                 >
                   Architectures of Exclusion.
                 </h2>
 
-                <div className="space-y-4 text-base sm:text-[17px] text-[#3F3E3A] leading-[1.75]">
-                  <p>
-                    Growing up in Lagos with Osteogenesis Imperfecta meant navigating physical
-                    spaces that were never built with my body in mind, including lecture halls
-                    without ramps, inaccessible public transit, and buildings that treated mobility
-                    as a privilege.
-                  </p>
-                  <p>
-                    When I entered Computer Science, I discovered that software engineers were
-                    building the exact same staircases in code that physical buildings had.
-                    Unlabeled buttons, broken keyboard focus traps, and low-contrast interfaces were
-                    quietly locking out millions of capable users. That realization anchored my
-                    life’s work:{' '}
-                    <strong className="font-semibold text-[#141413]">
-                      disability is not the problem, unexamined design is the problem.
-                    </strong>
-                  </p>
-                </div>
-              </div>
+                <p className="text-base sm:text-lg text-[#3F3E3A] leading-[1.65] max-w-[52ch]">
+                  Growing up in Lagos with Osteogenesis Imperfecta showed me how spaces lock people
+                  out. Studying Computer Science revealed the same staircases built into code.
+                </p>
 
-              {/* Visual: Studio Portrait Without Nested Border Card */}
-              <div className="lg:col-span-5">
-                <figure className="space-y-2.5">
-                  <div className="relative aspect-[4/5] w-full rounded-2xl overflow-hidden bg-[#141413]">
-                    <img
-                      src={STEPHANIE_PORTRAITS[0].src}
-                      alt={STEPHANIE_PORTRAITS[0].caption}
-                      loading="lazy"
-                      referrerPolicy="no-referrer"
-                      className="w-full h-full object-cover object-center"
-                    />
+                {/* Minimal 2-Column Structural Contrast */}
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-5 pt-4 border-t border-[#E6E4DD]">
+                  <div className="space-y-1">
+                    <p className="text-xs font-mono text-[#575652]">01 · Physical spaces</p>
+                    <p className="text-sm font-medium text-[#141413] leading-relaxed">
+                      Lecture halls without ramps and transit built for the few.
+                    </p>
                   </div>
-                  <figcaption className="flex items-center justify-between text-xs text-[#575652]">
-                    <span className="font-medium text-[#141413]">
-                      Executive Studio Portrait
-                    </span>
-                    <span className="font-mono text-[11px]">Lagos, NG</span>
-                  </figcaption>
-                </figure>
-              </div>
-            </motion.article>
-
-            {/* BEAT 2: "From Campus Policy to Continental Scale." */}
-            <motion.article
-              initial={{ opacity: 0, y: 18 }}
-              whileInView={{ opacity: 1, y: 0 }}
-              viewport={{ once: true, margin: '-60px' }}
-              transition={{ duration: 0.5, ease: EASE_EDITORIAL }}
-              className="grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-14 items-center bg-white border border-[#E6E4DD] rounded-3xl p-7 sm:p-12"
-            >
-              {/* Visual: Flat Hairline-Divided 2x2 Impact Grid (No Card-in-Card Nesting) */}
-              <div className="lg:col-span-5 order-2 lg:order-1">
-                <div className="space-y-5">
-                  <div className="flex items-center justify-between border-b border-[#E6E4DD] pb-3 text-xs text-[#575652]">
-                    <span className="font-semibold text-[#141413]">Verified Impact</span>
-                    <span className="font-mono text-[11px] tabular-nums">2023 – 2026</span>
-                  </div>
-
-                  <div className="grid grid-cols-2 divide-x divide-y divide-[#E6E4DD] border border-[#E6E4DD] rounded-2xl overflow-hidden bg-[#FAF9F6]">
-                    <div className="p-4 sm:p-5 space-y-1">
-                      <div className="text-2xl sm:text-3xl font-display font-bold text-[#141413]">
-                        <AnimatedStatCounter target={300} suffix="+" />
-                      </div>
-                      <div className="text-xs font-semibold text-[#141413]">Builders Mobilized</div>
-                      <div className="text-[11px] text-[#575652]">
-                        Google GDSC &amp; Microsoft
-                      </div>
-                    </div>
-
-                    <div className="p-4 sm:p-5 space-y-1">
-                      <div className="text-2xl sm:text-3xl font-display font-bold text-[#141413]">
-                        <AnimatedStatCounter target={200} suffix="+" />
-                      </div>
-                      <div className="text-xs font-semibold text-[#141413]">Alumni Network</div>
-                      <div className="text-[11px] text-[#575652]">
-                        Mastercard Foundation
-                      </div>
-                    </div>
-
-                    <div className="p-4 sm:p-5 space-y-1">
-                      <div className="text-2xl sm:text-3xl font-display font-bold text-[#141413]">
-                        <AnimatedStatCounter target={3000} suffix="+" />
-                      </div>
-                      <div className="text-xs font-semibold text-[#141413]">Audience Reached</div>
-                      <div className="text-[11px] text-[#575652]">
-                        Keynotes &amp; Tech Summits
-                      </div>
-                    </div>
-
-                    <div className="p-4 sm:p-5 space-y-1">
-                      <div className="text-2xl sm:text-3xl font-display font-bold text-[#141413]">
-                        <AnimatedStatCounter target={3} prefix="Top " suffix="%" />
-                      </div>
-                      <div className="text-xs font-semibold text-[#141413]">Global Speaker</div>
-                      <div className="text-[11px] text-[#575652]">Sessionize Ranking</div>
-                    </div>
+                  <div className="space-y-1">
+                    <p className="text-xs font-mono text-[#575652]">02 · Digital products</p>
+                    <p className="text-sm font-medium text-[#141413] leading-relaxed">
+                      Unlabeled buttons, broken keyboard focus, and low contrast.
+                    </p>
                   </div>
                 </div>
-              </div>
 
-              <div className="lg:col-span-7 order-1 lg:order-2 space-y-5">
-                <h2
-                  className="font-display font-bold tracking-[-0.03em] text-[#141413] leading-[1.08]"
-                  style={{ fontSize: 'clamp(1.85rem, 3.6vw, 2.75rem)' }}
-                >
-                  From Campus Policy to Continental Scale.
-                </h2>
+                <p className="font-display font-bold text-base sm:text-lg text-[#141413] pt-1">
+                  Disability is not the problem. Unexamined design is.
+                </p>
 
-                <div className="space-y-4 text-base sm:text-[17px] text-[#3F3E3A] leading-[1.75]">
-                  <p>
-                    What started as organizing student developers at Yaba College of Technology, leading{' '}
-                    <strong className="font-semibold text-[#141413]">
-                      200+ members in the Google Developer Student Club
-                    </strong>{' '}
-                    and{' '}
-                    <strong className="font-semibold text-[#141413]">
-                      100+ Microsoft Student Ambassadors
-                    </strong>{' '}
-                    while advising the Student Union President on campus accommodations, rapidly
-                    evolved into a continental mandate.
-                  </p>
-                  <p>
-                    As Diversity &amp; Inclusion Lead for the{' '}
-                    <strong className="font-semibold text-[#141413]">
-                      Mastercard Foundation Youth Advisory Council Nigeria
-                    </strong>
-                    , I founded the 200+ member Alumni Disability Community from scratch. Today,
-                    across <strong className="font-semibold text-[#141413]">Jobberman Nigeria</strong>{' '}
-                    and the{' '}
-                    <strong className="font-semibold text-[#141413]">
-                      Mastercard Foundation Associate Program
-                    </strong>
-                    , I collaborate on training, mentoring, and placing over 3,500 young talents
-                    into meaningful associate roles across Nigeria, Ghana, The Gambia, Sierra Leone,
-                    and Liberia, fostering continuous learning and long-term career growth.
-                  </p>
-                </div>
-              </div>
-            </motion.article>
-
-            {/* BEAT 3: "Disability Is Not the Edge Case." */}
-            <motion.article
-              initial={{ opacity: 0, y: 18 }}
-              whileInView={{ opacity: 1, y: 0 }}
-              viewport={{ once: true, margin: '-60px' }}
-              transition={{ duration: 0.5, ease: EASE_EDITORIAL }}
-              className="grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-14 items-center bg-white border border-[#E6E4DD] rounded-3xl p-7 sm:p-12"
-            >
-              <div className="lg:col-span-7 space-y-5">
-                <h2
-                  className="font-display font-bold tracking-[-0.03em] text-[#141413] leading-[1.08]"
-                  style={{ fontSize: 'clamp(1.85rem, 3.6vw, 2.75rem)' }}
-                >
-                  Disability Is Not the Edge Case.
-                </h2>
-
-                <div className="space-y-4 text-base sm:text-[17px] text-[#3F3E3A] leading-[1.75]">
-                  <p>
-                    I do not do soft charity work. When over 30 million Nigerians (more than 15% of
-                    the population) live with a disability, treating accessibility as an optional CSR
-                    gesture is both an engineering failure and a massive commercial blind spot.
-                  </p>
-                  <p>
-                    Whether I am conducting technical WCAG 2.2 audits for{' '}
-                    <strong className="font-semibold text-[#141413]">Rushbox</strong> and enterprise
-                    platforms, authoring developer guides like <em>Code for Every Body</em>, or
-                    addressing leaders at <em>TechCabal Moonshot</em> and <em>InAble</em>, my focus
-                    is structural: semantic code, enforceable recruitment policy, and digital
-                    products engineered for every human body.
-                  </p>
-                </div>
-
-                <div className="pt-3 flex flex-wrap items-center gap-4">
+                <div className="pt-2 flex flex-wrap items-center gap-3">
                   <button
                     type="button"
                     onClick={() => switchMode('cv')}
                     className="group px-6 py-3 text-xs sm:text-sm font-semibold text-white bg-[#141413] hover:bg-[#3F3E3A] rounded-full transition-colors inline-flex items-center gap-2 cursor-pointer"
                   >
-                    <span>Switch to Complete CV / Timeline</span>
+                    <span>Complete CV / Timeline</span>
                     <ArrowRight className="w-4 h-4 transition-transform group-hover:translate-x-1" />
                   </button>
 
@@ -567,57 +602,9 @@ export const StoryAndCvView: React.FC<StoryAndCvViewProps> = ({
                     onClick={onNavigateToWork}
                     className="px-5 py-3 text-xs sm:text-sm font-semibold text-[#141413] bg-[#FAF9F6] border border-[#E6E4DD] hover:border-[#141413] rounded-full transition-colors inline-flex items-center gap-2 cursor-pointer"
                   >
-                    <span>Explore WCAG Case Studies &amp; Contrast Lab</span>
+                    <span>Explore Work &amp; Audits</span>
                     <ArrowRight className="w-4 h-4" />
                   </button>
-                </div>
-              </div>
-
-              {/* Visual: Signature Thesis Pull-Quote Block */}
-              <div className="lg:col-span-5">
-                <div className="p-7 sm:p-8 rounded-2xl bg-[#FAF9F6] flex flex-col justify-between space-y-6">
-                  <div className="flex items-center justify-between border-b border-[#E6E4DD] pb-3.5">
-                    <span className="text-xs font-semibold text-[#575652]">
-                      Signature Thesis
-                    </span>
-                    <button
-                      type="button"
-                      onClick={handleCopySignatureQuote}
-                      className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#141413] hover:text-[#575652] transition-colors cursor-pointer"
-                    >
-                      {copiedQuote ? (
-                        <>
-                          <Check className="w-3.5 h-3.5 text-emerald-600" />
-                          <span className="text-emerald-700">Copied</span>
-                        </>
-                      ) : (
-                        <>
-                          <Copy className="w-3.5 h-3.5 text-[#575652]" />
-                          <span>Copy Quote</span>
-                        </>
-                      )}
-                    </button>
-                  </div>
-
-                  <blockquote className="font-display text-xl sm:text-2xl font-bold tracking-[-0.02em] text-[#141413] leading-[1.3]">
-                    “{SIGNATURE_QUOTE}”
-                  </blockquote>
-
-                  <div className="pt-3 border-t border-[#E6E4DD] flex items-center gap-3 text-xs text-[#575652]">
-                    <motion.div
-                      whileHover={{ scale: 1.12, rotate: -6 }}
-                      transition={{ type: 'spring', stiffness: 420, damping: 16 }}
-                      className="w-10 h-10 rounded-full bg-[#F2EFE9] border border-[#E6E4DD] p-1 flex items-center justify-center shrink-0 overflow-hidden"
-                    >
-                      <img
-                        src="/assets/aistudio/Untitled_design_aedf6123.png"
-                        alt="Illustrated badge of Stephanie Egharevba"
-                        loading="lazy"
-                        className="w-full h-full object-contain"
-                      />
-                    </motion.div>
-                    <span className="font-semibold text-[#141413]">Stephanie Egharevba</span>
-                  </div>
                 </div>
               </div>
             </motion.article>

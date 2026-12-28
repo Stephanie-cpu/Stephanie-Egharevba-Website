@@ -486,13 +486,6 @@ const routes: RouteConfig[] = [
     renderContent: renderHomeContent,
   },
   {
-    path: '/blog',
-    title: 'Digital Accessibility Blog | Stephanie Egharevba',
-    description: 'Field notes and essays by Stephanie Egharevba on WCAG 2.2 AA compliance, NGO-funded program accessibility, and the Nigerian Disability Act.',
-    canonical: 'https://www.stephanieegharevba.com/blog',
-    renderContent: renderHomeContent,
-  },
-  {
     path: '/impact',
     title: 'Client & Speaker Endorsements | Stephanie Egharevba',
     description: 'Read verified client and conference organizer endorsements for Stephanie Egharevba across WCAG audits, D&I strategy, and keynote speaking.',
