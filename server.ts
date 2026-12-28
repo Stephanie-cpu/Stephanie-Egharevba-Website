@@ -4,6 +4,7 @@ import type { Request, Response, NextFunction } from 'express';
 import { createServer as createViteServer } from 'vite';
 import path from 'path';
 import fs from 'fs';
+import http from 'http';
 import { fileURLToPath } from 'url';
 import nodemailer from 'nodemailer';
 
@@ -230,6 +231,7 @@ async function sendInquiryNotificationEmail(payload: {
 
 async function startServer() {
   const app = express();
+  const httpServer = http.createServer(app);
 
   // Allowlisted CORS Middleware (permits stephanieegharevba.com, preview subdomains, and localhost)
   app.use((req: Request, res: Response, next: NextFunction) => {
@@ -602,7 +604,12 @@ async function startServer() {
   // Edge-Cached Static Site Generation (SSG) Serving & Vite Development Middleware
   if (process.env.NODE_ENV !== 'production') {
     const vite = await createViteServer({
-      server: { middlewareMode: true },
+      server: {
+        middlewareMode: true,
+        allowedHosts: true,
+        hmr: process.env.DISABLE_HMR === 'true' ? false : { server: httpServer },
+        ws: { server: httpServer },
+      },
       appType: 'spa',
     });
     app.use(vite.middlewares);
@@ -697,7 +704,7 @@ async function startServer() {
     });
   }
 
-  app.listen(PORT, '0.0.0.0', () => {
+  httpServer.listen(PORT, '0.0.0.0', () => {
     console.log(`Server running on http://0.0.0.0:${PORT}`);
   });
 }
