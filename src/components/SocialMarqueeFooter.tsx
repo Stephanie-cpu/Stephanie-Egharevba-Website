@@ -1,4 +1,5 @@
 import React from 'react';
+import { PWAInstallButton } from './PWAInstallButton';
 
 export interface SocialLink {
   label: string;
@@ -95,6 +96,7 @@ export default function SocialMarqueeFooter({
         </div>
 
         <div className="flex flex-wrap items-center gap-4 text-[11px]">
+          <PWAInstallButton variant="footer" />
           {onOpenPrivacyPolicy && (
             <button
               type="button"

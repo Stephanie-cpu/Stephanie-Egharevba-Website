@@ -2,6 +2,7 @@ import React, { useState, useEffect, useRef } from 'react';
 import { motion } from 'motion/react';
 import { Linkedin, Instagram, Mail, ArrowUpRight } from 'lucide-react';
 import { PageId } from '../data/portfolioData';
+import { PWAInstallButton } from './PWAInstallButton';
 
 interface NavItem {
   id: PageId;
@@ -352,16 +353,20 @@ export default function NavigationDrawer({
             </span>
           </motion.button>
 
-          {toggleDarkMode && (
-            <button
-              type="button"
-              onClick={toggleDarkMode}
-              tabIndex={isOpen ? 0 : -1}
-              className="text-xs uppercase tracking-widest text-neutral-400 hover:text-white transition-colors cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-white rounded px-2 py-1"
-            >
-              {isDarkMode ? 'Light Mode' : 'Dark Mode'}
-            </button>
-          )}
+          <div className="flex items-center gap-3">
+            <PWAInstallButton variant="drawer" tabIndex={isOpen ? 0 : -1} />
+
+            {toggleDarkMode && (
+              <button
+                type="button"
+                onClick={toggleDarkMode}
+                tabIndex={isOpen ? 0 : -1}
+                className="text-xs uppercase tracking-widest text-neutral-400 hover:text-white transition-colors cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-white rounded px-2 py-1"
+              >
+                {isDarkMode ? 'Light Mode' : 'Dark Mode'}
+              </button>
+            )}
+          </div>
         </div>
 
         {/* Monumental Stacked Navigation Links - 9 items scaled to 6.8vh to fill 100dvh boldly without scrolling */}

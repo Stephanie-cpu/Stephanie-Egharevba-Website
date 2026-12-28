@@ -47,6 +47,7 @@ import { ImpactView } from './components/ImpactView';
 import { BooksView } from './components/BooksView';
 import { SpeakingView } from './components/SpeakingView';
 import { ContactView } from './components/ContactView';
+import { OfflineIndicator } from './components/PWAInstallButton';
 import {
   FloatingAccessibilityWidget,
   AccessibilityPreferences,
@@ -2031,6 +2032,9 @@ export default function App() {
           }, 250);
         }}
       />
+
+      {/* Offline Connectivity Indicator */}
+      <OfflineIndicator />
 
       {/* Clean Single-Instance Social & Site Directory Footer */}
       <SocialMarqueeFooter
