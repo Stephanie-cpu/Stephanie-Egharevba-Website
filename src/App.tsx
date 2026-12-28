@@ -58,7 +58,6 @@ import type {
   CmsArticleRecord,
 } from './types/cms';
 import { downloadSpeakerMediaKitOnePager } from './lib/mediaKitDownload';
-import { ScrambleOnMount } from './lib/scrambleText';
 import { curtains, wipe } from './lib/curtains';
 import { CmsPortalView } from './components/CmsPortalView';
 import { db } from './lib/firebase';
@@ -1072,109 +1071,105 @@ export default function App() {
             >
               {/* EXECUTIVE EDITORIAL HERO */}
               <motion.section
-                initial={prefersReduced ? false : { opacity: 0.95, scale: 0.98 }}
-                animate={{ opacity: 1, scale: 1 }}
-                transition={{ duration: 0.85, ease: EASE_EDITORIAL }}
-                className="bg-[#0B0B0B] text-white origin-center"
+                initial={prefersReduced ? false : { opacity: 0.96 }}
+                animate={{ opacity: 1 }}
+                transition={{ duration: 0.65, ease: EASE_EDITORIAL }}
+                className="border-b border-[#E6E4DD] bg-[#FAF9F6]"
               >
-                <div className="max-w-[1200px] mx-auto px-4 sm:px-6 pt-10 pb-8 sm:pt-20 sm:pb-12">
-                  <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 sm:gap-10 lg:gap-14 items-center">
-                    {/* Left Column: Aeonik Trial Hierarchy + Simplified CTAs (No Partner Strips) */}
-                    <div className="lg:col-span-7 flex flex-col justify-between space-y-6 sm:space-y-8">
-                      <div className="space-y-4 sm:space-y-5">
-                        {/* 1. Subdued Slate Eyebrow in Aeonik Regular/Medium */}
-                        <motion.p
-                          initial={{ opacity: 0, y: 12 }}
-                          animate={{ opacity: 1, y: 0 }}
-                          transition={{ duration: 0.45, ease: EASE_EDITORIAL }}
-                          className="font-sans text-[11px] sm:text-[13px] font-medium uppercase tracking-[0.08em] text-[#94A3B8]"
-                        >
+                <div className="max-w-[1200px] mx-auto px-4 sm:px-6 pt-10 pb-14 sm:pt-14 sm:pb-20 lg:py-20">
+                  <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-14 items-center">
+                    {/* Left Column: Eyebrow + Editorial Display Name + Value Proposition + Pill CTAs */}
+                    <div className="lg:col-span-7 space-y-6">
+                      <motion.div
+                        initial={prefersReduced ? false : { opacity: 0, y: 14 }}
+                        animate={{ opacity: 1, y: 0 }}
+                        transition={{ duration: 0.55, ease: EASE_EDITORIAL }}
+                        className="space-y-4"
+                      >
+                        <p className="text-[11px] sm:text-xs font-semibold uppercase tracking-[0.09em] text-[#575652]">
                           {siteSettings.heroTagline}
-                        </motion.p>
+                        </p>
 
-                        {/* 2. Single Page-Level H1 with Keyword-Rich Role Subtitle */}
-                        <ScrambleOnMount
-                          selector="#title"
-                          duration={1}
-                          enabled={!prefersReduced && !showPreloader}
-                        />
-                        <motion.h1
-                          initial={{ opacity: 0, y: 16 }}
-                          animate={{ opacity: 1, y: 0 }}
-                          transition={{ duration: 0.55, delay: 0.08, ease: EASE_EDITORIAL }}
-                          className="font-display font-bold tracking-[-0.03em] text-white leading-[1.05]"
+                        <h1
+                          className="font-display font-bold tracking-[-0.035em] leading-[1.02] text-[#141413]"
                           style={{
-                            fontSize: 'clamp(2.35rem, 6.5vw, 4rem)',
+                            fontSize: 'clamp(2.75rem, 6.2vw, 4.75rem)',
                           }}
                         >
-                          <span id="title">Stephanie Egharevba</span>
-                          <span className="block text-base sm:text-xl lg:text-2xl font-sans font-medium tracking-[-0.01em] text-[#94A3B8] mt-2.5 leading-snug">
-                            Digital Accessibility Consultant &amp; WCAG Strategist
-                          </span>
-                        </motion.h1>
+                          Stephanie Egharevba
+                        </h1>
 
-                        {/* 3. Polished Sub-headline in Aeonik Regular (#CBD5E1, 18px-20px, 1.6 line-height) */}
-                        <motion.p
-                          initial={{ opacity: 0, y: 14 }}
-                          animate={{ opacity: 1, y: 0 }}
-                          transition={{ duration: 0.55, delay: 0.15, ease: EASE_EDITORIAL }}
-                          className="font-sans text-[16px] sm:text-[19px] lg:text-[20px] font-normal text-[#CBD5E1] leading-[1.6] max-w-[44ch]"
-                        >
+                        <p className="font-sans text-lg sm:text-xl text-[#3F3E3A] leading-[1.55] max-w-[42ch]">
                           {siteSettings.heroSubtext}
-                        </motion.p>
-                      </div>
+                        </p>
+                      </motion.div>
 
                       <motion.div
-                        initial={{ opacity: 0, y: 14 }}
+                        initial={prefersReduced ? false : { opacity: 0, y: 12 }}
                         animate={{ opacity: 1, y: 0 }}
-                        transition={{ duration: 0.55, delay: 0.22, ease: EASE_EDITORIAL }}
-                        className="pt-1"
+                        transition={{ duration: 0.55, delay: 0.12, ease: EASE_EDITORIAL }}
+                        className="flex flex-wrap items-center gap-3.5 pt-1"
                       >
-                        <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-3 sm:gap-3.5">
-                          <a
-                            href="/enquiries"
-                            onClick={(e) => {
-                              e.preventDefault();
-                              navigateTo('contact');
-                            }}
-                            aria-label="Book Stephanie Egharevba for a Keynote or WCAG Consultation"
-                            className="group px-7 py-3.5 text-sm font-semibold text-[#000000] bg-[#FFFFFF] hover:bg-[#E2E8F0] active:scale-[0.98] rounded-full transition-all inline-flex items-center justify-center gap-2 cursor-pointer shadow-sm w-fit"
-                          >
-                            <span>Book Stephanie for a Keynote</span>
-                            <ArrowRight className="w-4 h-4 transition-transform group-hover:translate-x-1" />
-                          </a>
+                        <a
+                          href="/enquiries"
+                          onClick={(e) => {
+                            e.preventDefault();
+                            navigateTo('contact');
+                          }}
+                          aria-label="Book Stephanie Egharevba for Keynote Speaking"
+                          className="impact-active-pill group px-7 py-3.5 text-sm font-semibold text-white bg-[#141413] hover:bg-[#3F3E3A] dark:bg-white dark:text-[#141413] dark:hover:bg-neutral-200 active:scale-[0.98] rounded-full transition-all inline-flex items-center justify-center gap-2.5 cursor-pointer shadow-sm whitespace-nowrap"
+                        >
+                          <span>Book for Speaking</span>
+                          <ArrowRight
+                            className="w-4 h-4 transition-transform duration-200 group-hover:translate-x-1"
+                            aria-hidden="true"
+                          />
+                        </a>
 
-                          <a
-                            href="/work"
-                            onClick={(e) => {
-                              e.preventDefault();
-                              navigateTo('work');
-                            }}
-                            aria-label="Explore WCAG Case Studies and Digital Accessibility Audits"
-                            className="group px-7 py-3.5 text-sm font-semibold text-white border border-white/25 hover:border-white/60 hover:bg-white/10 active:scale-[0.98] rounded-full transition-all inline-flex items-center justify-center gap-2 cursor-pointer w-fit"
-                          >
-                            <span>Explore WCAG Case Studies</span>
-                            <ArrowRight className="w-4 h-4 transition-transform group-hover:translate-x-1" />
-                          </a>
-                        </div>
+                        <a
+                          href="/work"
+                          onClick={(e) => {
+                            e.preventDefault();
+                            navigateTo('work');
+                          }}
+                          aria-label="Explore Stephanie Egharevba's Work and Advisory Case Studies"
+                          className="group px-7 py-3.5 text-sm font-semibold text-[#141413] hover:text-[#3F3E3A] border border-[#D4D2CC] hover:border-[#141413] dark:border-[#3B4254] dark:hover:border-white rounded-full transition-colors inline-flex items-center justify-center gap-2.5 cursor-pointer whitespace-nowrap"
+                        >
+                          <span>Explore Work &amp; Advisory</span>
+                          <ArrowRight
+                            className="w-4 h-4 transition-transform duration-200 group-hover:translate-x-1"
+                            aria-hidden="true"
+                          />
+                        </a>
                       </motion.div>
                     </div>
 
-                    {/* Right Column: Pure Magazine Portrait */}
+                    {/* Right Column: Framed Executive Studio Portrait */}
                     <motion.div
-                      initial={{ opacity: 0, scale: 0.98 }}
+                      initial={prefersReduced ? false : { opacity: 0, scale: 0.97 }}
                       animate={{ opacity: 1, scale: 1 }}
-                      transition={{ duration: 0.65, delay: 0.1, ease: EASE_EDITORIAL }}
+                      transition={{ duration: 0.65, delay: 0.08, ease: EASE_EDITORIAL }}
                       className="lg:col-span-5"
                     >
-                      <div className="relative h-[340px] sm:h-[480px] lg:h-[520px] rounded-2xl sm:rounded-3xl overflow-hidden bg-[#141413] border border-white/[0.08] shadow-[0_24px_60px_-15px_rgba(0,0,0,0.75)]">
+                      <div
+                        onClick={() => navigateTo('cv')}
+                        role="button"
+                        tabIndex={0}
+                        aria-label="Read Stephanie Egharevba's story and executive CV"
+                        onKeyDown={(e) => {
+                          if (e.key === 'Enter' || e.key === ' ') {
+                            e.preventDefault();
+                            navigateTo('cv');
+                          }
+                        }}
+                        className="group relative w-full h-[380px] sm:h-[460px] lg:h-[520px] rounded-2xl sm:rounded-3xl overflow-hidden bg-[#FAF9F6] border border-[#E6E4DD] shadow-[0_24px_60px_-20px_rgba(20,20,19,0.18)] cursor-pointer"
+                      >
                         <img
-                          src={STEPHANIE_PORTRAITS[2].src}
-                          alt={STEPHANIE_PORTRAITS[2].caption}
+                          src={STEPHANIE_PORTRAITS[0].src}
+                          alt={STEPHANIE_PORTRAITS[0].caption}
                           referrerPolicy="no-referrer"
-                          className="w-full h-full object-cover object-center"
+                          className="w-full h-full object-cover object-top transition-transform duration-700 group-hover:scale-[1.03]"
                         />
-                        <div className="absolute inset-0 bg-gradient-to-t from-black/35 via-transparent to-transparent pointer-events-none" />
                       </div>
                     </motion.div>
                   </div>

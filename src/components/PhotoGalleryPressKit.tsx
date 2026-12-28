@@ -17,7 +17,6 @@ import {
   KineticGalleryItem
 } from '../data/portfolioData';
 import { Gallery, barrel } from './Gallery';
-import { useScrambleTitle } from '../lib/scrambleText';
 
 interface PhotoGalleryPressKitProps {
   onNavigateToCV?: () => void;
@@ -40,8 +39,6 @@ export const PhotoGalleryPressKit: React.FC<PhotoGalleryPressKitProps> = ({
   const [copiedBio, setCopiedBio] = useState<boolean>(false);
   const [copiedHtml, setCopiedHtml] = useState<boolean>(false);
   const [downloadedKit, setDownloadedKit] = useState<boolean>(false);
-
-  useScrambleTitle('#gallery-title', !reduceMotion, 0.8);
 
   const handleDownloadOnePager = () => {
     downloadSpeakerMediaKitOnePager();
@@ -77,10 +74,7 @@ export const PhotoGalleryPressKit: React.FC<PhotoGalleryPressKitProps> = ({
       {/* Controls Bar + H1 */}
       <div className="flex flex-wrap items-end justify-between gap-4 border-b border-[#E6E4DD] pb-6">
         <div>
-          <h1
-            id="gallery-title"
-            className="text-2xl sm:text-3xl font-display font-bold tracking-tight text-[#141413]"
-          >
+          <h1 className="text-2xl sm:text-3xl font-display font-bold tracking-tight text-[#141413]">
             Speaker Media Kit &amp; Press Gallery
           </h1>
         </div>

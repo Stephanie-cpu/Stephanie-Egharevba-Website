@@ -9,7 +9,6 @@ import {
 } from '../data/portfolioData';
 import { FilterTabs } from './FilterTabs';
 import { AccessibilitySandbox } from './AccessibilitySandbox';
-import { useScrambleTitle } from '../lib/scrambleText';
 
 interface WorkViewProps {
   allProjects: ProjectItem[];
@@ -59,7 +58,6 @@ export function WorkView({
 }: WorkViewProps) {
   const [activeProject, setActiveProject] = useState<ProjectItem | null>(null);
   const [showContrastTool, setShowContrastTool] = useState(false);
-  useScrambleTitle('#work-title', !reduceMotion, 0.8);
 
   const filteredProjects = useMemo(
     () =>
@@ -93,10 +91,7 @@ export function WorkView({
     >
       {/* Header + Filter Controls */}
       <header className="flex flex-col md:flex-row md:items-end justify-between gap-5 border-b border-[#E6E4DD] pb-6">
-        <h1
-          id="work-title"
-          className="text-3xl sm:text-4xl md:text-5xl font-display font-bold tracking-tight text-[#141413]"
-        >
+        <h1 className="text-3xl sm:text-4xl md:text-5xl font-display font-bold tracking-tight text-[#141413]">
           Work &amp; Audits
         </h1>
 

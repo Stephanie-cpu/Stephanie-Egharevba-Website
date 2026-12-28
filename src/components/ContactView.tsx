@@ -14,7 +14,6 @@ import {
 } from 'lucide-react';
 import { BUYER_FAQ_ITEMS } from '../data/portfolioData';
 import type { CmsSiteSettings } from '../types/cms';
-import { useScrambleTitle } from '../lib/scrambleText';
 
 export type EngagementTrack =
   | '1-on-1 Advisory Session'
@@ -135,7 +134,6 @@ export function ContactView({
 }: ContactViewProps) {
   const [copiedReceipt, setCopiedReceipt] = useState(false);
   const [openFaqIndex, setOpenFaqIndex] = useState<number | null>(null);
-  useScrambleTitle('#contact-title', !reduceMotion, 0.8);
 
   return (
     <motion.div
@@ -149,10 +147,7 @@ export function ContactView({
       {/* Header */}
       <header className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 border-b border-[#E6E4DD] pb-6">
         <div className="space-y-1.5">
-          <h1
-            id="contact-title"
-            className="text-3xl sm:text-4xl md:text-5xl font-display font-bold tracking-tight text-[#141413]"
-          >
+          <h1 className="text-3xl sm:text-4xl md:text-5xl font-display font-bold tracking-tight text-[#141413]">
             Enquiries &amp; Booking
           </h1>
           <p className="text-xs sm:text-sm text-[#575652]">
