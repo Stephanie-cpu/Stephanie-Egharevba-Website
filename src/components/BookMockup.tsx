@@ -7,7 +7,7 @@ interface BookMockupProps {
 
 export const BookMockup: React.FC<BookMockupProps> = ({ book }) => {
   return (
-    <div className="relative mx-auto w-full py-5 px-3 flex items-center justify-center bg-[#F8FAFC] rounded-2xl border border-[#E2E8F0]/80 overflow-hidden select-none">
+    <div className="relative mx-auto w-full py-5 px-3 flex items-center justify-center bg-[#FAF9F6] rounded-xl overflow-hidden select-none">
       {/* Floor contact shadow */}
       <div
         aria-hidden="true"

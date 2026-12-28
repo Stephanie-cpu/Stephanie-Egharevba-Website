@@ -95,10 +95,62 @@ p, span, a, label {
   animation: marquee-scroll-reverse 80s linear infinite;
 }
 
+@keyframes marquee-scroll-y {
+  0% {
+    transform: translate3d(0, 0%, 0);
+  }
+  100% {
+    transform: translate3d(0, -50%, 0);
+  }
+}
+
+@keyframes marquee-scroll-y-reverse {
+  0% {
+    transform: translate3d(0, -50%, 0);
+  }
+  100% {
+    transform: translate3d(0, 0%, 0);
+  }
+}
+
+.impact-marquee-x {
+  display: flex;
+  width: max-content;
+  will-change: transform;
+  animation: marquee-scroll var(--marquee-duration, 45s) linear infinite;
+}
+
+.impact-marquee-x-reverse {
+  display: flex;
+  width: max-content;
+  will-change: transform;
+  animation: marquee-scroll-reverse var(--marquee-duration, 48s) linear infinite;
+}
+
+.impact-marquee-y {
+  display: flex;
+  flex-direction: column;
+  height: max-content;
+  will-change: transform;
+  animation: marquee-scroll-y var(--marquee-duration, 42s) linear infinite;
+}
+
+.impact-marquee-y-reverse {
+  display: flex;
+  flex-direction: column;
+  height: max-content;
+  will-change: transform;
+  animation: marquee-scroll-y-reverse var(--marquee-duration, 45s) linear infinite;
+}
+
 /* Only pause on hover on devices that support true pointer hovering */
 @media (hover: hover) and (pointer: fine) {
   .animate-marquee:hover,
   .animate-marquee-reverse:hover,
+  .impact-marquee-x:hover,
+  .impact-marquee-x-reverse:hover,
+  .impact-marquee-y:hover,
+  .impact-marquee-y-reverse:hover,
   .marquee-container:hover .animate-marquee-track {
     animation-play-state: paused;
   }
@@ -107,6 +159,10 @@ p, span, a, label {
 /* For keyboard users navigating with Tab key, pause so they can comfortably access links without chasing */
 .animate-marquee:has(:focus-visible),
 .animate-marquee-reverse:has(:focus-visible),
+.impact-marquee-x:has(:focus-visible),
+.impact-marquee-x-reverse:has(:focus-visible),
+.impact-marquee-y:has(:focus-visible),
+.impact-marquee-y-reverse:has(:focus-visible),
 .marquee-container:has(:focus-visible) .animate-marquee-track {
   animation-play-state: paused;
 }
@@ -183,7 +239,11 @@ html[data-highlight-links="true"] *:focus-visible {
 }
 
 /* Accessibility: Reduce Motion Override */
-html[data-reduce-motion="true"] .animate-marquee {
+html[data-reduce-motion="true"] .animate-marquee,
+html[data-reduce-motion="true"] .impact-marquee-x,
+html[data-reduce-motion="true"] .impact-marquee-x-reverse,
+html[data-reduce-motion="true"] .impact-marquee-y,
+html[data-reduce-motion="true"] .impact-marquee-y-reverse {
   animation: none !important;
 }
 
@@ -259,6 +319,9 @@ html[data-theme="contrast"] .bg-\[\#FAF9F6\],
 html[data-theme="contrast"] .bg-\[\#FAFAF8\],
 html[data-theme="contrast"] .bg-white,
 html[data-theme="contrast"] .bg-\[\#0B0B0B\],
+html[data-theme="contrast"] .impact-wall-stage,
+html[data-theme="contrast"] .impact-wall-card,
+html[data-theme="contrast"] .impact-wall-dock,
 html[data-theme="contrast"] .bg-\[\#F2EFE9\],
 html[data-theme="contrast"] .bg-\[\#F2F0EB\],
 html[data-theme="contrast"] .bg-\[\#F8FAFC\] {
@@ -282,8 +345,10 @@ html[data-theme="contrast"] .text-\[\#737373\],
 html[data-theme="contrast"] .text-\[\#334155\],
 html[data-theme="contrast"] .text-\[\#475569\],
 html[data-theme="contrast"] .text-\[\#64748B\],
+html[data-theme="contrast"] .text-neutral-200,
 html[data-theme="contrast"] .text-neutral-300,
-html[data-theme="contrast"] .text-neutral-400 {
+html[data-theme="contrast"] .text-neutral-400,
+html[data-theme="contrast"] .text-neutral-500 {
   color: #FFFFFF !important;
 }
 
@@ -292,7 +357,15 @@ html[data-theme="contrast"] .border-\[\#E5E4DF\],
 html[data-theme="contrast"] .border-\[\#D4D2CC\],
 html[data-theme="contrast"] .border-\[\#E2E8F0\],
 html[data-theme="contrast"] .border-\[\#F1F5F9\],
-html[data-theme="contrast"] .border-neutral-800 {
+html[data-theme="contrast"] .border-neutral-800,
+html[data-theme="contrast"] .impact-wall-card,
+html[data-theme="contrast"] .impact-wall-dock {
+  border-color: #FACC15 !important;
+}
+
+html[data-theme="contrast"] .impact-active-pill {
+  background-color: #FACC15 !important;
+  color: #000000 !important;
   border-color: #FACC15 !important;
 }
 

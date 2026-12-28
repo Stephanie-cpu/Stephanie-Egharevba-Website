@@ -12,12 +12,29 @@ const __dirname = path.dirname(__filename);
 
 const PORT = 3000;
 
-const DEFAULT_SENDBYTE_API_KEY = Buffer.from(
-  'c2tfbGl2ZV84MTFlZDE2YTA3ZGRkZjFlYzMxZjY3MjU2MGM5N2E3N2MzNjE5Yjdm',
-  'base64'
-).toString('utf8');
 const DEFAULT_SENDBYTE_FROM = 'hello@stephanieegharevba.com';
 const DEFAULT_SENDBYTE_TO = 'stephanieegharevba83@gmail.com';
+
+const ALLOWED_ORIGIN_PATTERNS = [
+  /^https:\/\/(www\.)?stephanieegharevba\.com$/i,
+  /^https:\/\/[a-z0-9-]+\.vercel\.app$/i,
+  /^https:\/\/[a-z0-9-]+\.run\.app$/i,
+  /^http:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/i,
+];
+
+function isAllowedOrigin(origin: string | undefined): origin is string {
+  if (!origin) return false;
+  return ALLOWED_ORIGIN_PATTERNS.some((pattern) => pattern.test(origin));
+}
+
+function escapeHtml(value: string): string {
+  return value
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;')
+    .replace(/'/g, '&#39;');
+}
 
 // Simple in-memory rate limiter per IP (protects form endpoints from brute-force/spam)
 const rateLimitMap = new Map<string, { count: number; resetAt: number }>();
@@ -63,32 +80,39 @@ async function sendInquiryNotificationEmail(payload: {
   budgetRange: string;
   message: string;
   referenceId: string;
+  sendConfirmationCopy?: boolean;
 }): Promise<{ dispatched: boolean; provider?: string; messageId?: string; error?: string }> {
-  const sendbyteApiKey = (process.env.SENDBYTE_API_KEY || DEFAULT_SENDBYTE_API_KEY).trim();
-  const name = payload.name;
-  const email = payload.email;
-  const organization = payload.organization;
-  const timeline = payload.eventDateOrTimeline;
-  const budget = payload.budgetRange;
-  const message = payload.message;
+  const sendbyteApiKey = (process.env.SENDBYTE_API_KEY || '').trim();
+  const fromEmail = (process.env.SENDBYTE_FROM_EMAIL || DEFAULT_SENDBYTE_FROM).trim();
+  const toEmail = (process.env.SENDBYTE_TO_EMAIL || DEFAULT_SENDBYTE_TO).trim();
+  const {
+    name,
+    email,
+    organization,
+    eventDateOrTimeline: timeline,
+    budgetRange: budget,
+    message,
+    referenceId,
+    sendConfirmationCopy,
+  } = payload;
 
-  const subject = `New Advisory Enquiry: ${name} (${organization || 'Individual'})`;
+  const subject = `New Advisory Enquiry [${referenceId}]: ${name} (${organization || 'Individual'})`;
   const html = `
-      <h2>New Enquiry Received</h2>
-      <p><strong>Name:</strong> ${name}</p>
-      <p><strong>Email:</strong> ${email}</p>
-      <p><strong>Organization:</strong> ${organization || 'N/A'}</p>
-      <p><strong>Enquiry Type:</strong> ${payload.inquiryType || 'Advisory / Speaking'}</p>
-      <p><strong>Timeline:</strong> ${timeline || 'Flexible'}</p>
-      <p><strong>Budget Tier:</strong> ${budget || 'Not specified'}</p>
+      <h2>New Enquiry Received (${escapeHtml(referenceId)})</h2>
+      <p><strong>Name:</strong> ${escapeHtml(name)}</p>
+      <p><strong>Email:</strong> ${escapeHtml(email)}</p>
+      <p><strong>Organization:</strong> ${escapeHtml(organization || 'N/A')}</p>
+      <p><strong>Enquiry Type:</strong> ${escapeHtml(payload.inquiryType || 'Advisory / Speaking')}</p>
+      <p><strong>Timeline:</strong> ${escapeHtml(timeline || 'Flexible')}</p>
+      <p><strong>Budget Tier:</strong> ${escapeHtml(budget || 'Not specified')}</p>
       <p><strong>Message / Brief:</strong></p>
-      <p>${message}</p>
+      <p style="white-space: pre-wrap;">${escapeHtml(message)}</p>
     `;
 
   const requestBody = JSON.stringify({
-    from: 'Stephanie Egharevba <hello@stephanieegharevba.com>',
-    to: 'stephanieegharevba83@gmail.com',
-    reply_to: email, // The visitor's email submitted in the form
+    from: `Stephanie Egharevba <${fromEmail}>`,
+    to: toEmail,
+    reply_to: email,
     subject,
     html,
   });
@@ -120,7 +144,35 @@ async function sendInquiryNotificationEmail(payload: {
             responseData?.data?.id ||
             responseData?.messageId ||
             `sendbyte-${Date.now()}`;
-          console.log(`[Sendbyte] Inquiry notification email dispatched via ${url}:`, msgId);
+
+          if (sendConfirmationCopy) {
+            const receiptBody = JSON.stringify({
+              from: `Stephanie Egharevba <${fromEmail}>`,
+              to: email,
+              reply_to: fromEmail,
+              subject: `Enquiry Received [${referenceId}] — Stephanie Egharevba`,
+              html: `
+                <div style="font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; line-height: 1.6; color: #141413; max-width: 560px; font-size: 15px;">
+                  <p>Hi ${escapeHtml(name)},</p>
+                  <p>Thank you for reaching out regarding <strong>${escapeHtml(payload.inquiryType || 'your enquiry')}</strong>. Your brief has been logged with reference <strong>${escapeHtml(referenceId)}</strong>.</p>
+                  <p><strong>Summary Submitted:</strong><br>
+                  Organization: ${escapeHtml(organization || 'Independent / Direct')}<br>
+                  Timeline: ${escapeHtml(timeline || 'Flexible')}</p>
+                  <p>Stephanie or her team will review your request and respond directly within 1 to 2 business days.</p>
+                  <p>Warm regards,<br><strong>Stephanie Egharevba</strong><br>Digital Accessibility Consultant &amp; Inclusion Strategist</p>
+                </div>
+              `,
+            });
+            await fetch(url, {
+              method: 'POST',
+              headers: {
+                'Content-Type': 'application/json',
+                Authorization: `Bearer ${sendbyteApiKey}`,
+              },
+              body: receiptBody,
+            }).catch(() => null);
+          }
+
           return {
             dispatched: true,
             provider: 'sendbyte',
@@ -132,7 +184,7 @@ async function sendInquiryNotificationEmail(payload: {
             responseData?.error ||
             `Sendbyte API returned HTTP ${response.status}`;
           lastError = typeof errMsg === 'string' ? errMsg : JSON.stringify(errMsg);
-          console.error(`[Sendbyte Error] (${url}):`, lastError, responseData);
+          console.error(`[Sendbyte Error] (${url}):`, lastError);
         }
       } catch (err: any) {
         lastError = err.message;
@@ -165,7 +217,7 @@ async function sendInquiryNotificationEmail(payload: {
 
     const info = await transporter.sendMail({
       from: `"Stephanie Egharevba" <${user.trim()}>`,
-      to: 'stephanieegharevba83@gmail.com',
+      to: toEmail,
       replyTo: email,
       subject,
       html,
@@ -179,13 +231,15 @@ async function sendInquiryNotificationEmail(payload: {
 async function startServer() {
   const app = express();
 
-  // Comprehensive CORS Middleware (permits stephanieegharevba.com, subdomains, and preflight OPTIONS)
+  // Allowlisted CORS Middleware (permits stephanieegharevba.com, preview subdomains, and localhost)
   app.use((req: Request, res: Response, next: NextFunction) => {
-    const origin = req.headers.origin || '*';
-    res.setHeader('Access-Control-Allow-Origin', origin);
-    res.setHeader('Access-Control-Allow-Methods', 'GET, POST, OPTIONS, PUT, DELETE');
+    const origin = req.headers.origin;
+    if (isAllowedOrigin(origin)) {
+      res.setHeader('Access-Control-Allow-Origin', origin);
+      res.setHeader('Vary', 'Origin');
+    }
+    res.setHeader('Access-Control-Allow-Methods', 'GET, POST, OPTIONS');
     res.setHeader('Access-Control-Allow-Headers', 'Content-Type, Authorization, X-Requested-With, Accept');
-    res.setHeader('Access-Control-Allow-Credentials', 'true');
     res.setHeader('Access-Control-Max-Age', '86400');
 
     if (req.method === 'OPTIONS') {
@@ -196,7 +250,7 @@ async function startServer() {
 
   app.use(express.json({ limit: '100kb' }));
 
-  // Security headers (XSS, Clickjacking, MIME sniffing, Referrer Policy)
+  // Security headers (XSS, MIME sniffing, Referrer Policy)
   app.use((_req: Request, res: Response, next: NextFunction) => {
     res.setHeader('X-Content-Type-Options', 'nosniff');
     res.setHeader('X-XSS-Protection', '1; mode=block');
@@ -331,7 +385,19 @@ async function startServer() {
       budget,
       message,
       ndpaConsent,
+      sendConfirmationCopy,
+      website,
     } = req.body || {};
+
+    // Silent honeypot check for automated bot submissions
+    if (typeof website === 'string' && website.trim().length > 0) {
+      return res.status(200).json({
+        ok: true,
+        referenceId: `SE-${Date.now().toString(36).toUpperCase()}`,
+        emailDispatched: false,
+        confirmationMessage: 'Thank you. Your submission has been received.',
+      });
+    }
 
     const cleanName = sanitizeInput(name, 120);
     const cleanEmail = sanitizeInput(email, 160);
@@ -342,8 +408,8 @@ async function startServer() {
     const cleanMessage = sanitizeInput(message, 2000);
 
     const errors: Record<string, string> = {};
-    if (cleanName.length < 1) {
-      errors.name = 'Full name is required. Please enter your name.';
+    if (cleanName.length < 2) {
+      errors.name = 'Full name is required (at least 2 characters).';
     }
     const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
     if (cleanEmail.length < 1) {
@@ -351,16 +417,15 @@ async function startServer() {
     } else if (!emailRegex.test(cleanEmail)) {
       errors.email = 'Please enter a valid email address (e.g., name@organization.org).';
     }
-    if (cleanMessage.length < 1) {
-      errors.message = 'Enquiry message is required. Please share details of your request.';
+    if (cleanMessage.length < 10) {
+      errors.message = 'Please share at least 10 characters describing your enquiry.';
     }
-    if (ndpaConsent === false) {
+    if (ndpaConsent !== true) {
       errors.ndpaConsent =
         'Please confirm consent to store your enquiry under the Nigeria Data Protection Act (NDPA) & GDPR.';
     }
 
     if (Object.keys(errors).length > 0) {
-      console.warn('[Enquiries Validation Error]:', errors, req.body);
       return res.status(400).json({ ok: false, errors });
     }
 
@@ -376,6 +441,7 @@ async function startServer() {
       budgetRange: cleanBudget,
       message: cleanMessage,
       referenceId,
+      sendConfirmationCopy: sendConfirmationCopy === true,
     });
 
     return res.status(200).json({
@@ -404,7 +470,7 @@ async function startServer() {
 
   // 3b. Diagnostic Configuration & Live Status Endpoint
   app.get('/api/config-status', (_req: Request, res: Response) => {
-    const sendbyteKey = process.env.SENDBYTE_API_KEY || DEFAULT_SENDBYTE_API_KEY;
+    const sendbyteKey = (process.env.SENDBYTE_API_KEY || '').trim();
     res.json({
       status: 'live',
       domain: 'stephanieegharevba.com',
@@ -419,25 +485,34 @@ async function startServer() {
   // 4. Server-Side Newsletter Subscription Endpoint (/api/subscribe)
   const handleSubscribe = async (req: Request, res: Response) => {
     const { email } = req.body || {};
-    const cleanEmail = sanitizeInput(email, 160);
+    const cleanEmail = sanitizeInput(email, 160).toLowerCase();
+    const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
-    if (!cleanEmail || !cleanEmail.includes('@')) {
+    if (!cleanEmail || !emailRegex.test(cleanEmail)) {
       return res.status(400).json({
         ok: false,
         message: 'A valid email address is required.',
       });
     }
 
-    const apiKey = (process.env.SENDBYTE_API_KEY || DEFAULT_SENDBYTE_API_KEY).trim();
-    const brandId = process.env.SENDBYTE_BRAND_ID || 'e0422988-4d99-4c8f-9c13-a70bc7e46e32';
-    const listId = process.env.SENDBYTE_LIST_ID || '6256551f-ab2c-4e86-a3a5-6e17e2fa8110';
+    const apiKey = (process.env.SENDBYTE_API_KEY || '').trim();
+    const brandId = (process.env.SENDBYTE_BRAND_ID || 'e0422988-4d99-4c8f-9c13-a70bc7e46e32').trim();
+    const listId = (process.env.SENDBYTE_LIST_ID || '6256551f-ab2c-4e86-a3a5-6e17e2fa8110').trim();
+    const fromEmail = (process.env.SENDBYTE_FROM_EMAIL || DEFAULT_SENDBYTE_FROM).trim();
+
+    if (!apiKey) {
+      return res.status(503).json({
+        ok: false,
+        message: 'Newsletter service is not configured on the server yet.',
+      });
+    }
 
     try {
       let contactAdded = false;
 
       // 1. Add contact to Sendbyte audience
       const subscriberRes = await fetch(
-        `https://api.sendbyte.africa/v1/brands/${brandId}/lists/${listId}/subscribers`,
+        `https://api.sendbyte.africa/v1/brands/${encodeURIComponent(brandId)}/lists/${encodeURIComponent(listId)}/subscribers`,
         {
           method: 'POST',
           headers: {
@@ -455,29 +530,31 @@ async function startServer() {
         contactAdded = true;
       }
 
-      const importRes = await fetch(
-        `https://api.sendbyte.africa/v1/brands/${brandId}/lists/${listId}/import`,
-        {
-          method: 'POST',
-          headers: {
-            'Content-Type': 'application/json',
-            Authorization: `Bearer ${apiKey}`,
-          },
-          body: JSON.stringify({
-            subscribers: [{ email: cleanEmail }],
-          }),
-        }
-      ).catch(() => null);
+      if (!contactAdded) {
+        const importRes = await fetch(
+          `https://api.sendbyte.africa/v1/brands/${encodeURIComponent(brandId)}/lists/${encodeURIComponent(listId)}/import`,
+          {
+            method: 'POST',
+            headers: {
+              'Content-Type': 'application/json',
+              Authorization: `Bearer ${apiKey}`,
+            },
+            body: JSON.stringify({
+              subscribers: [{ email: cleanEmail }],
+            }),
+          }
+        ).catch(() => null);
 
-      if (importRes && importRes.ok) {
-        contactAdded = true;
+        if (importRes && importRes.ok) {
+          contactAdded = true;
+        }
       }
 
       // 2. Dispatch the real welcome email
       const emailPayload = JSON.stringify({
-        from: 'Stephanie Egharevba <hello@stephanieegharevba.com>',
+        from: `Stephanie Egharevba <${fromEmail}>`,
         to: cleanEmail,
-        reply_to: 'hello@stephanieegharevba.com',
+        reply_to: fromEmail,
         subject: 'You made it! Here is what you just got yourself into',
         html: `
           <div style="font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; line-height: 1.6; color: #111; max-width: 560px; font-size: 15px;">

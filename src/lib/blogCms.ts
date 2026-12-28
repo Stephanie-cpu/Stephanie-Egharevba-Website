@@ -19,7 +19,6 @@ export interface CmsStoredBlogRecord {
 
 export const BLOG_LOCAL_MIRROR_KEY = 'stephanie_cms_blog_mirror_v2';
 export const BLOG_DELETED_IDS_KEY = 'stephanie_cms_blog_deleted_v2';
-export const ADMIN_SESSION_UNLOCKED_KEY = 'stephanie_cms_unlocked_session_v1';
 
 export const PRESET_EDITORIAL_PHOTOS: { label: string; url: string; alt: string }[] = [
   {

@@ -65,6 +65,7 @@ service cloud.firestore {
         'seoDescription',
         'linkedinUrl',
         'instagramUrl',
+        'substackUrl',
         'bookingCalendarUrl',
         'authorUid',
         'updatedAt'
@@ -76,6 +77,7 @@ service cloud.firestore {
       data.seoDescription is string && data.seoDescription.size() >= 1 && data.seoDescription.size() <= 320 &&
       data.linkedinUrl is string && data.linkedinUrl.size() >= 1 && data.linkedinUrl.size() <= 300 &&
       data.instagramUrl is string && data.instagramUrl.size() >= 1 && data.instagramUrl.size() <= 300 &&
+      (!('substackUrl' in data) || (data.substackUrl is string && data.substackUrl.size() <= 300)) &&
       (!('bookingCalendarUrl' in data) || (data.bookingCalendarUrl is string && data.bookingCalendarUrl.size() <= 300)) &&
       data.authorUid is string && data.authorUid.size() >= 1 && data.authorUid.size() <= 128 &&
       data.authorUid == request.auth.uid &&
@@ -214,6 +216,7 @@ service cloud.firestore {
       data.organization is string && data.organization.size() <= 160 &&
       data.inquiryType is string && data.inquiryType.size() <= 80 &&
       data.inquiryType in [
+        '1-on-1 Advisory Session',
         'Keynote Speaking',
         'WCAG Accessibility Audit',
         'D&I Strategy Advisory',
@@ -314,6 +317,7 @@ service cloud.firestore {
             'seoDescription',
             'linkedinUrl',
             'instagramUrl',
+            'substackUrl',
             'bookingCalendarUrl',
             'authorUid',
             'updatedAt'

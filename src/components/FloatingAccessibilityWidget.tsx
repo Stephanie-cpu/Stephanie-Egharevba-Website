@@ -6,7 +6,7 @@ import {
   Contrast,
   Type,
   Eye,
-  Sparkles,
+  PauseCircle,
   RotateCcw,
   X,
   Check,
@@ -77,11 +77,8 @@ export const FloatingAccessibilityWidget: React.FC<FloatingAccessibilityWidgetPr
                 </span>
                 <div>
                   <h2 className="font-display text-sm font-bold tracking-tight text-[#111111]">
-                    Accessibility & Theme
+                    Accessibility &amp; Display
                   </h2>
-                  <p className="font-mono text-[10px] uppercase tracking-[0.14em] text-[#737373]">
-                    WCAG 2.2 AA/AAA Controls
-                  </p>
                 </div>
               </div>
               <button
@@ -96,8 +93,8 @@ export const FloatingAccessibilityWidget: React.FC<FloatingAccessibilityWidgetPr
 
             {/* 1. Theme Mode: Light / Dark / High Contrast */}
             <div className="mb-4">
-              <span className="block font-mono text-[10px] uppercase tracking-[0.14em] text-[#737373] mb-2">
-                Display Mode
+              <span className="block text-xs font-semibold text-[#575652] mb-2">
+                Display mode
               </span>
               <div className="grid grid-cols-3 gap-2">
                 <button
@@ -150,8 +147,8 @@ export const FloatingAccessibilityWidget: React.FC<FloatingAccessibilityWidgetPr
 
             {/* 2. Text Size Scaling */}
             <div className="mb-4">
-              <span className="block font-mono text-[10px] uppercase tracking-[0.14em] text-[#737373] mb-2">
-                Text Scaling
+              <span className="block text-xs font-semibold text-[#575652] mb-2">
+                Text size
               </span>
               <div className="grid grid-cols-3 gap-2">
                 {(
@@ -246,8 +243,8 @@ export const FloatingAccessibilityWidget: React.FC<FloatingAccessibilityWidgetPr
                 className="w-full flex items-center justify-between rounded-xl border border-[#E5E4DF] bg-[#FAFAF8] px-3.5 py-2.5 text-left hover:border-[#111111] transition-colors cursor-pointer"
               >
                 <span className="flex items-center gap-2.5 text-xs font-semibold text-[#111111]">
-                  <Sparkles className="h-4 w-4 text-[#111111]" />
-                  <span>Pause Animations & Marquee</span>
+                  <PauseCircle className="h-4 w-4 text-[#111111]" />
+                  <span>Pause Animations &amp; Marquee</span>
                 </span>
                 <span
                   className={`flex h-5 w-5 items-center justify-center rounded-md border text-[10px] ${
@@ -279,7 +276,7 @@ export const FloatingAccessibilityWidget: React.FC<FloatingAccessibilityWidgetPr
                     onNavigateToContrastLab();
                     setIsOpen(false);
                   }}
-                  className="font-mono text-[11px] font-semibold uppercase tracking-[0.1em] text-[#111111] hover:underline cursor-pointer"
+                  className="text-xs font-semibold text-[#111111] hover:underline cursor-pointer"
                 >
                   Open Contrast Lab →
                 </button>
@@ -302,7 +299,7 @@ export const FloatingAccessibilityWidget: React.FC<FloatingAccessibilityWidgetPr
         {activeFeaturesCount > 0 && (
           <span
             aria-label={`${activeFeaturesCount} accessibility settings active`}
-            className="absolute -top-1 -right-1 flex h-5 w-5 items-center justify-center rounded-full bg-[#10B981] font-mono text-[10px] font-bold text-white shadow"
+            className="absolute -top-1 -right-1 flex h-5 w-5 items-center justify-center rounded-full bg-[#111111] border-2 border-white font-mono text-[10px] font-bold text-white shadow tabular-nums"
           >
             {activeFeaturesCount}
           </span>

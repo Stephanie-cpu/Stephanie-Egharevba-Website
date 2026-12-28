@@ -1,5 +1,4 @@
 import React from 'react';
-import { PageId } from '../data/portfolioData';
 
 export interface SocialLink {
   label: string;
@@ -12,8 +11,6 @@ interface SocialMarqueeFooterProps {
   tiktokUrl?: string;
   substackUrl?: string;
   onOpenPrivacyPolicy?: () => void;
-  onOpenCmsPortal?: () => void;
-  onNavigate?: (page: PageId) => void;
 }
 
 export default function SocialMarqueeFooter({

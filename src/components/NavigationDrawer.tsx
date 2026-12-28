@@ -494,9 +494,9 @@ export default function NavigationDrawer({
               </a>
             )}
             <a
-              href="mailto:hello@stephanieegharevba.com"
+              href="mailto:stephanieegharevba83@gmail.com"
               tabIndex={isOpen ? 0 : -1}
-              aria-label="Send email"
+              aria-label="Send email to Stephanie Egharevba"
               className="hover:text-white transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-white rounded p-1"
             >
               <Mail className="w-5 h-5" />

@@ -13,9 +13,7 @@ import {
   ChevronDown,
   Copy,
   Download,
-  ExternalLink,
   GraduationCap,
-  Sparkles,
 } from 'lucide-react';
 import {
   CV_PDF_URL,
@@ -153,6 +151,16 @@ export const StoryAndCvView: React.FC<StoryAndCvViewProps> = ({
   });
   const [copiedQuote, setCopiedQuote] = useState<boolean>(false);
 
+  const switchMode = (nextMode: 'story' | 'cv') => {
+    setActiveMode(nextMode);
+    if (typeof window !== 'undefined') {
+      const targetPath = nextMode === 'cv' ? '/cv' : '/story';
+      if (window.location.pathname !== targetPath) {
+        window.history.replaceState({ page: 'cv', mode: nextMode }, '', targetPath);
+      }
+    }
+  };
+
   useEffect(() => {
     const handleRouteSync = (e: Event) => {
       const customEvt = e as CustomEvent<{ mode?: 'story' | 'cv' }>;
@@ -238,10 +246,8 @@ export const StoryAndCvView: React.FC<StoryAndCvViewProps> = ({
     }
   };
 
-  const activeHoveredSkills = hoveredRoleId ? ROLE_SKILLS_MAP[hoveredRoleId] || [] : [];
-
   return (
-    <div className="relative max-w-[1200px] mx-auto px-4 sm:px-6 pt-10 sm:pt-16 pb-[120px] space-y-12">
+    <div className="relative max-w-[1200px] mx-auto px-4 sm:px-6 pt-10 sm:pt-16 pb-[100px] space-y-10">
       {/* ===================================================================== */}
       {/* 2PX READING PROGRESS LINE AT VERY TOP OF BROWSER WINDOW               */}
       {/* ===================================================================== */}
@@ -254,43 +260,28 @@ export const StoryAndCvView: React.FC<StoryAndCvViewProps> = ({
       {/* ===================================================================== */}
       {/* 1. EXECUTIVE PROFILE & DOSSIER HEADER                                 */}
       {/* ===================================================================== */}
-      <section className="border-b border-[#E2E8F0] pb-9 space-y-7">
+      <section className="border-b border-[#E6E4DD] pb-8 space-y-6">
         <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-6">
-          <div className="space-y-3 max-w-2xl">
-            <motion.div
-              initial={{ opacity: 0, y: 10 }}
-              animate={{ opacity: 1, y: 0 }}
-              transition={{ duration: 0.4, delay: 0, ease: EASE_EDITORIAL }}
-              className="font-sans text-[12px] font-semibold uppercase tracking-[0.08em] text-[#64748B]"
-            >
-              EDITORIAL PROFILE &amp; CAREER DOSSIER · LAGOS, NIGERIA
-            </motion.div>
-
+          <div className="space-y-2.5 max-w-2xl">
             <motion.div
               initial={{ opacity: 0, y: 12 }}
               animate={{ opacity: 1, y: 0 }}
               transition={{ duration: 0.45, delay: 0.05, ease: EASE_EDITORIAL }}
               className="space-y-1.5"
             >
-              <div className="flex flex-wrap items-baseline gap-x-3 gap-y-1">
-                <h1
-                  className="font-display font-bold tracking-[-0.03em] text-[#0F172A] leading-[1.05]"
-                  style={{ fontSize: 'clamp(2.35rem, 4.6vw, 3.6rem)' }}
-                >
-                  Stephanie Egharevba
-                </h1>
-                <span className="font-sans text-base sm:text-xl font-normal text-[#64748B] tracking-tight">
-                  Osasumwen
-                </span>
-              </div>
-              <p className="text-sm sm:text-base font-semibold text-[#334155]">
-                Diversity &amp; Inclusion Lead · Disability Inclusion Specialist · Author &amp;
-                Global Speaker
+              <h1
+                className="font-display font-bold tracking-[-0.03em] text-[#141413] leading-[1.06]"
+                style={{ fontSize: 'clamp(2.2rem, 4.4vw, 3.4rem)' }}
+              >
+                Stephanie Osasumwen Egharevba
+              </h1>
+              <p className="text-sm sm:text-base font-medium text-[#575652]">
+                Digital Accessibility Consultant, Disability Inclusion Lead &amp; Keynote Speaker · Lagos, Nigeria
               </p>
             </motion.div>
           </div>
 
-          {/* Clean Top Action Bar: Preview PDF, Download CV (PDF), Book Advisory */}
+          {/* Clean Top Action Bar: Download CV (PDF), Book Advisory */}
           <motion.div
             initial={{ opacity: 0, y: 12 }}
             animate={{ opacity: 1, y: 0 }}
@@ -300,16 +291,16 @@ export const StoryAndCvView: React.FC<StoryAndCvViewProps> = ({
             <a
               href={CV_PDF_URL}
               download="Stephanie_Egharevba_CV.pdf"
-              className="px-5 py-2.5 text-xs font-semibold text-[#0F172A] bg-[#F8FAFC] border border-[#E2E8F0] hover:border-[#0F172A] rounded-full transition-colors inline-flex items-center gap-2"
+              className="px-5 py-2.5 text-xs font-semibold text-[#141413] bg-white border border-[#E6E4DD] hover:border-[#141413] rounded-full transition-colors inline-flex items-center gap-2"
             >
-              <Download className="w-3.5 h-3.5 text-[#0F172A]" />
+              <Download className="w-3.5 h-3.5 text-[#141413]" />
               <span>Download CV (PDF)</span>
             </a>
 
             <button
               type="button"
               onClick={onNavigateToContact}
-              className="px-5 py-2.5 text-xs font-semibold text-white bg-[#111111] hover:bg-[#334155] rounded-full transition-colors inline-flex items-center gap-2 cursor-pointer"
+              className="px-5 py-2.5 text-xs font-semibold text-white bg-[#141413] hover:bg-[#3F3E3A] rounded-full transition-colors inline-flex items-center gap-2 cursor-pointer"
             >
               <span>Book Advisory</span>
               <ArrowRight className="w-3.5 h-3.5" />
@@ -318,13 +309,13 @@ export const StoryAndCvView: React.FC<StoryAndCvViewProps> = ({
         </div>
 
         {/* ================================================================= */}
-        {/* 2. TOP MODE SWITCHER: [ Editorial Story ] vs [ Complete CV / Timeline ] */}
+        {/* 2. TOP MODE SWITCHER: [ My Story ] vs [ Complete CV / Timeline ]     */}
         {/* ================================================================= */}
-        <div className="pt-2">
+        <div className="pt-1">
           <div
             role="tablist"
-            aria-label="Profile mode switcher"
-            className="inline-flex flex-wrap sm:flex-nowrap p-1.5 rounded-2xl bg-[#F1F5F9] border border-[#E2E8F0] gap-1 w-full sm:w-auto"
+            aria-label="Profile view mode"
+            className="inline-flex flex-wrap sm:flex-nowrap p-1 rounded-xl bg-[#F2EFE9] border border-[#E6E4DD] gap-1 w-full sm:w-auto"
           >
             {[
               { id: 'story' as const, label: 'My Story' },
@@ -337,16 +328,16 @@ export const StoryAndCvView: React.FC<StoryAndCvViewProps> = ({
                   type="button"
                   role="tab"
                   aria-selected={isSelected}
-                  onClick={() => setActiveMode(tab.id)}
-                  className={`relative flex-1 sm:flex-initial px-6 py-2.5 rounded-xl text-xs sm:text-sm font-display font-bold transition-colors cursor-pointer ${
-                    isSelected ? 'text-[#0F172A]' : 'text-[#64748B] hover:text-[#0F172A]'
+                  onClick={() => switchMode(tab.id)}
+                  className={`relative flex-1 sm:flex-initial px-5 py-2 rounded-lg text-xs sm:text-sm font-display font-bold transition-colors cursor-pointer ${
+                    isSelected ? 'text-[#141413]' : 'text-[#575652] hover:text-[#141413]'
                   }`}
                 >
                   {isSelected && (
                     <motion.div
                       layoutId="editorial-dossier-mode-pill"
                       transition={{ duration: 0.2, ease: EASE_EDITORIAL }}
-                      className="absolute inset-0 rounded-xl bg-white border border-[#E2E8F0] shadow-xs"
+                      className="absolute inset-0 rounded-lg bg-white border border-[#E6E4DD] shadow-xs"
                     />
                   )}
                   <span className="relative z-10">{tab.label}</span>
@@ -373,23 +364,23 @@ export const StoryAndCvView: React.FC<StoryAndCvViewProps> = ({
             transition={{ duration: 0.2, ease: EASE_EDITORIAL }}
             className="space-y-14"
           >
-            {/* BEAT 01: "Architectures of Exclusion." */}
+            {/* BEAT 1: "Architectures of Exclusion." */}
             <motion.article
               initial={{ opacity: 0, y: 18 }}
               whileInView={{ opacity: 1, y: 0 }}
               viewport={{ once: true, margin: '-60px' }}
               transition={{ duration: 0.5, ease: EASE_EDITORIAL }}
-              className="grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-14 items-center bg-white border border-[#E2E8F0] rounded-3xl p-7 sm:p-12"
+              className="grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-14 items-center bg-white border border-[#E6E4DD] rounded-3xl p-7 sm:p-12"
             >
               <div className="lg:col-span-7 space-y-5">
                 <h2
-                  className="font-display font-bold tracking-[-0.03em] text-[#0F172A] leading-[1.08]"
-                  style={{ fontSize: 'clamp(2rem, 3.6vw, 2.75rem)' }}
+                  className="font-display font-bold tracking-[-0.03em] text-[#141413] leading-[1.08]"
+                  style={{ fontSize: 'clamp(1.85rem, 3.6vw, 2.75rem)' }}
                 >
                   Architectures of Exclusion.
                 </h2>
 
-                <div className="space-y-4 text-base sm:text-[17px] text-[#334155] leading-[1.75]">
+                <div className="space-y-4 text-base sm:text-[17px] text-[#3F3E3A] leading-[1.75]">
                   <p>
                     Growing up in Lagos with Osteogenesis Imperfecta meant navigating physical
                     spaces that were never built with my body in mind, including lecture halls
@@ -402,17 +393,17 @@ export const StoryAndCvView: React.FC<StoryAndCvViewProps> = ({
                     Unlabeled buttons, broken keyboard focus traps, and low-contrast interfaces were
                     quietly locking out millions of capable users. That realization anchored my
                     life’s work:{' '}
-                    <strong className="font-semibold text-[#0F172A]">
+                    <strong className="font-semibold text-[#141413]">
                       disability is not the problem, unexamined design is the problem.
                     </strong>
                   </p>
                 </div>
               </div>
 
-              {/* Visual: Framed Studio Portrait in Teal Blazer with Generous Breathing Room */}
+              {/* Visual: Studio Portrait Without Nested Border Card */}
               <div className="lg:col-span-5">
-                <figure className="p-3 sm:p-4 rounded-2xl bg-[#F8FAFC] border border-[#E2E8F0] space-y-3">
-                  <div className="relative aspect-[4/5] w-full rounded-xl overflow-hidden bg-[#1E293B]">
+                <figure className="space-y-2.5">
+                  <div className="relative aspect-[4/5] w-full rounded-2xl overflow-hidden bg-[#141413]">
                     <img
                       src={STEPHANIE_PORTRAITS[0].src}
                       alt={STEPHANIE_PORTRAITS[0].caption}
@@ -421,73 +412,69 @@ export const StoryAndCvView: React.FC<StoryAndCvViewProps> = ({
                       className="w-full h-full object-cover object-center"
                     />
                   </div>
-                  <figcaption className="px-1 flex items-center justify-between text-xs text-[#64748B]">
-                    <span className="font-medium text-[#0F172A]">
-                      Stephanie Egharevba · Executive Studio Portrait
+                  <figcaption className="flex items-center justify-between text-xs text-[#575652]">
+                    <span className="font-medium text-[#141413]">
+                      Executive Studio Portrait
                     </span>
-                    <span className="font-mono text-[11px]">LAGOS, NG</span>
+                    <span className="font-mono text-[11px]">Lagos, NG</span>
                   </figcaption>
                 </figure>
               </div>
             </motion.article>
 
-            {/* BEAT 02: "From Campus Policy to Continental Scale." */}
+            {/* BEAT 2: "From Campus Policy to Continental Scale." */}
             <motion.article
               initial={{ opacity: 0, y: 18 }}
               whileInView={{ opacity: 1, y: 0 }}
               viewport={{ once: true, margin: '-60px' }}
               transition={{ duration: 0.5, ease: EASE_EDITORIAL }}
-              className="grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-14 items-center bg-white border border-[#E2E8F0] rounded-3xl p-7 sm:p-12"
+              className="grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-14 items-center bg-white border border-[#E6E4DD] rounded-3xl p-7 sm:p-12"
             >
-              {/* Visual: Clean Off-White 4-Stat Metric Box with Scroll-Triggered Counters */}
+              {/* Visual: Flat Hairline-Divided 2x2 Impact Grid (No Card-in-Card Nesting) */}
               <div className="lg:col-span-5 order-2 lg:order-1">
-                <div className="p-6 sm:p-8 rounded-2xl bg-[#F8FAFC] border border-[#E2E8F0] space-y-6">
-                  <div className="flex items-center justify-between border-b border-[#E2E8F0] pb-3.5">
-                    <span className="font-mono text-[11px] font-semibold uppercase tracking-[0.08em] text-[#64748B]">
-                      VERIFIED IMPACT METRICS
-                    </span>
-                    <span className="font-mono text-[11px] font-semibold text-[#0F172A]">
-                      2023 - 2026
-                    </span>
+                <div className="space-y-5">
+                  <div className="flex items-center justify-between border-b border-[#E6E4DD] pb-3 text-xs text-[#575652]">
+                    <span className="font-semibold text-[#141413]">Verified Impact</span>
+                    <span className="font-mono text-[11px] tabular-nums">2023 – 2026</span>
                   </div>
 
-                  <div className="grid grid-cols-2 gap-4">
-                    <div className="p-4 sm:p-5 rounded-xl bg-white border border-[#E2E8F0] space-y-1">
-                      <div className="text-2xl sm:text-3xl font-display font-bold text-[#0F172A]">
+                  <div className="grid grid-cols-2 divide-x divide-y divide-[#E6E4DD] border border-[#E6E4DD] rounded-2xl overflow-hidden bg-[#FAF9F6]">
+                    <div className="p-4 sm:p-5 space-y-1">
+                      <div className="text-2xl sm:text-3xl font-display font-bold text-[#141413]">
                         <AnimatedStatCounter target={300} suffix="+" />
                       </div>
-                      <div className="text-xs font-semibold text-[#0F172A]">Builders Mobilized</div>
-                      <div className="text-[11px] text-[#64748B]">
-                        Google GDSC &amp; Microsoft Chapters
+                      <div className="text-xs font-semibold text-[#141413]">Builders Mobilized</div>
+                      <div className="text-[11px] text-[#575652]">
+                        Google GDSC &amp; Microsoft
                       </div>
                     </div>
 
-                    <div className="p-4 sm:p-5 rounded-xl bg-white border border-[#E2E8F0] space-y-1">
-                      <div className="text-2xl sm:text-3xl font-display font-bold text-[#0F172A]">
+                    <div className="p-4 sm:p-5 space-y-1">
+                      <div className="text-2xl sm:text-3xl font-display font-bold text-[#141413]">
                         <AnimatedStatCounter target={200} suffix="+" />
                       </div>
-                      <div className="text-xs font-semibold text-[#0F172A]">Alumni Network</div>
-                      <div className="text-[11px] text-[#64748B]">
-                        Mastercard Foundation Community
+                      <div className="text-xs font-semibold text-[#141413]">Alumni Network</div>
+                      <div className="text-[11px] text-[#575652]">
+                        Mastercard Foundation
                       </div>
                     </div>
 
-                    <div className="p-4 sm:p-5 rounded-xl bg-white border border-[#E2E8F0] space-y-1">
-                      <div className="text-2xl sm:text-3xl font-display font-bold text-[#0F172A]">
+                    <div className="p-4 sm:p-5 space-y-1">
+                      <div className="text-2xl sm:text-3xl font-display font-bold text-[#141413]">
                         <AnimatedStatCounter target={3000} suffix="+" />
                       </div>
-                      <div className="text-xs font-semibold text-[#0F172A]">Audience Reached</div>
-                      <div className="text-[11px] text-[#64748B]">
-                        Keynotes &amp; Technical Summits
+                      <div className="text-xs font-semibold text-[#141413]">Audience Reached</div>
+                      <div className="text-[11px] text-[#575652]">
+                        Keynotes &amp; Tech Summits
                       </div>
                     </div>
 
-                    <div className="p-4 sm:p-5 rounded-xl bg-white border border-[#E2E8F0] space-y-1">
-                      <div className="text-2xl sm:text-3xl font-display font-bold text-[#0F172A]">
+                    <div className="p-4 sm:p-5 space-y-1">
+                      <div className="text-2xl sm:text-3xl font-display font-bold text-[#141413]">
                         <AnimatedStatCounter target={3} prefix="Top " suffix="%" />
                       </div>
-                      <div className="text-xs font-semibold text-[#0F172A]">Global Speaker</div>
-                      <div className="text-[11px] text-[#64748B]">Sessionize Worldwide Ranking</div>
+                      <div className="text-xs font-semibold text-[#141413]">Global Speaker</div>
+                      <div className="text-[11px] text-[#575652]">Sessionize Ranking</div>
                     </div>
                   </div>
                 </div>
@@ -495,20 +482,20 @@ export const StoryAndCvView: React.FC<StoryAndCvViewProps> = ({
 
               <div className="lg:col-span-7 order-1 lg:order-2 space-y-5">
                 <h2
-                  className="font-display font-bold tracking-[-0.03em] text-[#0F172A] leading-[1.08]"
-                  style={{ fontSize: 'clamp(2rem, 3.6vw, 2.75rem)' }}
+                  className="font-display font-bold tracking-[-0.03em] text-[#141413] leading-[1.08]"
+                  style={{ fontSize: 'clamp(1.85rem, 3.6vw, 2.75rem)' }}
                 >
                   From Campus Policy to Continental Scale.
                 </h2>
 
-                <div className="space-y-4 text-base sm:text-[17px] text-[#334155] leading-[1.75]">
+                <div className="space-y-4 text-base sm:text-[17px] text-[#3F3E3A] leading-[1.75]">
                   <p>
                     What started as organizing student developers at Yaba College of Technology, leading{' '}
-                    <strong className="font-semibold text-[#0F172A]">
+                    <strong className="font-semibold text-[#141413]">
                       200+ members in the Google Developer Student Club
                     </strong>{' '}
                     and{' '}
-                    <strong className="font-semibold text-[#0F172A]">
+                    <strong className="font-semibold text-[#141413]">
                       100+ Microsoft Student Ambassadors
                     </strong>{' '}
                     while advising the Student Union President on campus accommodations, rapidly
@@ -516,13 +503,13 @@ export const StoryAndCvView: React.FC<StoryAndCvViewProps> = ({
                   </p>
                   <p>
                     As Diversity &amp; Inclusion Lead for the{' '}
-                    <strong className="font-semibold text-[#0F172A]">
+                    <strong className="font-semibold text-[#141413]">
                       Mastercard Foundation Youth Advisory Council Nigeria
                     </strong>
                     , I founded the 200+ member Alumni Disability Community from scratch. Today,
-                    across <strong className="font-semibold text-[#0F172A]">Jobberman Nigeria</strong>{' '}
+                    across <strong className="font-semibold text-[#141413]">Jobberman Nigeria</strong>{' '}
                     and the{' '}
-                    <strong className="font-semibold text-[#0F172A]">
+                    <strong className="font-semibold text-[#141413]">
                       Mastercard Foundation Associate Program
                     </strong>
                     , I collaborate on training, mentoring, and placing over 3,500 young talents
@@ -533,23 +520,23 @@ export const StoryAndCvView: React.FC<StoryAndCvViewProps> = ({
               </div>
             </motion.article>
 
-            {/* BEAT 03: "Disability Is Not the Edge Case." */}
+            {/* BEAT 3: "Disability Is Not the Edge Case." */}
             <motion.article
               initial={{ opacity: 0, y: 18 }}
               whileInView={{ opacity: 1, y: 0 }}
               viewport={{ once: true, margin: '-60px' }}
               transition={{ duration: 0.5, ease: EASE_EDITORIAL }}
-              className="grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-14 items-center bg-white border border-[#E2E8F0] rounded-3xl p-7 sm:p-12"
+              className="grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-14 items-center bg-white border border-[#E6E4DD] rounded-3xl p-7 sm:p-12"
             >
               <div className="lg:col-span-7 space-y-5">
                 <h2
-                  className="font-display font-bold tracking-[-0.03em] text-[#0F172A] leading-[1.08]"
-                  style={{ fontSize: 'clamp(2rem, 3.6vw, 2.75rem)' }}
+                  className="font-display font-bold tracking-[-0.03em] text-[#141413] leading-[1.08]"
+                  style={{ fontSize: 'clamp(1.85rem, 3.6vw, 2.75rem)' }}
                 >
                   Disability Is Not the Edge Case.
                 </h2>
 
-                <div className="space-y-4 text-base sm:text-[17px] text-[#334155] leading-[1.75]">
+                <div className="space-y-4 text-base sm:text-[17px] text-[#3F3E3A] leading-[1.75]">
                   <p>
                     I do not do soft charity work. When over 30 million Nigerians (more than 15% of
                     the population) live with a disability, treating accessibility as an optional CSR
@@ -557,7 +544,7 @@ export const StoryAndCvView: React.FC<StoryAndCvViewProps> = ({
                   </p>
                   <p>
                     Whether I am conducting technical WCAG 2.2 audits for{' '}
-                    <strong className="font-semibold text-[#0F172A]">Rushbox</strong> and enterprise
+                    <strong className="font-semibold text-[#141413]">Rushbox</strong> and enterprise
                     platforms, authoring developer guides like <em>Code for Every Body</em>, or
                     addressing leaders at <em>TechCabal Moonshot</em> and <em>InAble</em>, my focus
                     is structural: semantic code, enforceable recruitment policy, and digital
@@ -568,8 +555,8 @@ export const StoryAndCvView: React.FC<StoryAndCvViewProps> = ({
                 <div className="pt-3 flex flex-wrap items-center gap-4">
                   <button
                     type="button"
-                    onClick={() => setActiveMode('cv')}
-                    className="group px-6 py-3 text-xs sm:text-sm font-semibold text-white bg-[#111111] hover:bg-[#334155] rounded-full transition-colors inline-flex items-center gap-2 cursor-pointer"
+                    onClick={() => switchMode('cv')}
+                    className="group px-6 py-3 text-xs sm:text-sm font-semibold text-white bg-[#141413] hover:bg-[#3F3E3A] rounded-full transition-colors inline-flex items-center gap-2 cursor-pointer"
                   >
                     <span>Switch to Complete CV / Timeline</span>
                     <ArrowRight className="w-4 h-4 transition-transform group-hover:translate-x-1" />
@@ -578,7 +565,7 @@ export const StoryAndCvView: React.FC<StoryAndCvViewProps> = ({
                   <button
                     type="button"
                     onClick={onNavigateToWork}
-                    className="px-5 py-3 text-xs sm:text-sm font-semibold text-[#0F172A] bg-[#F8FAFC] border border-[#E2E8F0] hover:border-[#0F172A] rounded-full transition-colors inline-flex items-center gap-2 cursor-pointer"
+                    className="px-5 py-3 text-xs sm:text-sm font-semibold text-[#141413] bg-[#FAF9F6] border border-[#E6E4DD] hover:border-[#141413] rounded-full transition-colors inline-flex items-center gap-2 cursor-pointer"
                   >
                     <span>Explore WCAG Case Studies &amp; Contrast Lab</span>
                     <ArrowRight className="w-4 h-4" />
@@ -586,17 +573,17 @@ export const StoryAndCvView: React.FC<StoryAndCvViewProps> = ({
                 </div>
               </div>
 
-              {/* Visual: Interactive Signature Pull-Quote Card */}
+              {/* Visual: Signature Thesis Pull-Quote Block */}
               <div className="lg:col-span-5">
-                <div className="p-7 sm:p-9 rounded-2xl bg-[#F8FAFC] border border-[#E2E8F0] hover:border-[#0F172A] transition-colors flex flex-col justify-between space-y-6">
-                  <div className="flex items-center justify-between border-b border-[#E2E8F0] pb-3.5">
-                    <span className="font-mono text-[11px] font-semibold uppercase tracking-[0.08em] text-[#64748B]">
-                      SIGNATURE THESIS
+                <div className="p-7 sm:p-8 rounded-2xl bg-[#FAF9F6] flex flex-col justify-between space-y-6">
+                  <div className="flex items-center justify-between border-b border-[#E6E4DD] pb-3.5">
+                    <span className="text-xs font-semibold text-[#575652]">
+                      Signature Thesis
                     </span>
                     <button
                       type="button"
                       onClick={handleCopySignatureQuote}
-                      className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#0F172A] hover:text-[#64748B] transition-colors cursor-pointer"
+                      className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#141413] hover:text-[#575652] transition-colors cursor-pointer"
                     >
                       {copiedQuote ? (
                         <>
@@ -605,34 +592,31 @@ export const StoryAndCvView: React.FC<StoryAndCvViewProps> = ({
                         </>
                       ) : (
                         <>
-                          <Copy className="w-3.5 h-3.5 text-[#64748B]" />
+                          <Copy className="w-3.5 h-3.5 text-[#575652]" />
                           <span>Copy Quote</span>
                         </>
                       )}
                     </button>
                   </div>
 
-                  <blockquote className="font-display text-xl sm:text-2xl font-bold tracking-[-0.02em] text-[#0F172A] leading-[1.3]">
+                  <blockquote className="font-display text-xl sm:text-2xl font-bold tracking-[-0.02em] text-[#141413] leading-[1.3]">
                     “{SIGNATURE_QUOTE}”
                   </blockquote>
 
-                  <div className="pt-3 border-t border-[#E2E8F0] flex items-center justify-between gap-3 text-xs text-[#64748B]">
-                    <div className="flex items-center gap-2.5">
-                      <motion.div
-                        whileHover={{ scale: 1.12, rotate: -6 }}
-                        transition={{ type: 'spring', stiffness: 420, damping: 16 }}
-                        className="w-10 h-10 rounded-full bg-[#F2EFE9] border border-[#E2E8F0] p-1 flex items-center justify-center shrink-0 overflow-hidden shadow-xs"
-                      >
-                        <img
-                          src="/assets/aistudio/Untitled_design_aedf6123.png"
-                          alt="Illustrated badge of Stephanie Egharevba"
-                          loading="lazy"
-                          className="w-full h-full object-contain"
-                        />
-                      </motion.div>
-                      <span className="font-semibold text-[#0F172A]">Stephanie Egharevba</span>
-                    </div>
-                    <span className="font-mono text-[11px] shrink-0">WCAG 2.2 AA / AAA</span>
+                  <div className="pt-3 border-t border-[#E6E4DD] flex items-center gap-3 text-xs text-[#575652]">
+                    <motion.div
+                      whileHover={{ scale: 1.12, rotate: -6 }}
+                      transition={{ type: 'spring', stiffness: 420, damping: 16 }}
+                      className="w-10 h-10 rounded-full bg-[#F2EFE9] border border-[#E6E4DD] p-1 flex items-center justify-center shrink-0 overflow-hidden"
+                    >
+                      <img
+                        src="/assets/aistudio/Untitled_design_aedf6123.png"
+                        alt="Illustrated badge of Stephanie Egharevba"
+                        loading="lazy"
+                        className="w-full h-full object-contain"
+                      />
+                    </motion.div>
+                    <span className="font-semibold text-[#141413]">Stephanie Egharevba</span>
                   </div>
                 </div>
               </div>
@@ -648,24 +632,19 @@ export const StoryAndCvView: React.FC<StoryAndCvViewProps> = ({
             animate={{ opacity: 1, y: 0 }}
             exit={{ opacity: 0, y: -8 }}
             transition={{ duration: 0.2, ease: EASE_EDITORIAL }}
-            className="space-y-16"
+            className="space-y-14"
           >
-            {/* Interactive Vertical Timeline Spine + Hover Skill Highlighting + Expandable Roles */}
+            {/* Interactive Vertical Timeline Spine + Expandable Roles */}
             <section className="space-y-8">
               <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
-                <div className="space-y-1">
-                  <div className="font-sans text-[12px] font-semibold uppercase tracking-[0.08em] text-[#64748B]">
-                    CHRONOLOGICAL DOSSIER · HOVER TO HIGHLIGHT SKILLS · CLICK TO EXPAND METRICS
-                  </div>
-                  <h2 className="text-2xl sm:text-3xl font-display font-bold tracking-tight text-[#0F172A]">
-                    Career Experience &amp; Scope
-                  </h2>
-                </div>
+                <h2 className="text-2xl sm:text-3xl font-display font-bold tracking-tight text-[#141413]">
+                  Career Experience &amp; Scope
+                </h2>
 
                 <button
                   type="button"
                   onClick={expandOrCollapseAllRoles}
-                  className="text-xs font-semibold text-[#0F172A] hover:underline cursor-pointer self-start sm:self-auto"
+                  className="text-xs font-semibold text-[#141413] hover:underline cursor-pointer self-start sm:self-auto"
                 >
                   {expandedRoleIds.length === PROFESSIONAL_EXPERIENCE.length
                     ? 'Collapse All Roles'
@@ -677,7 +656,7 @@ export const StoryAndCvView: React.FC<StoryAndCvViewProps> = ({
                 {/* Background Spine Track */}
                 <div
                   aria-hidden="true"
-                  className="absolute left-[11px] sm:left-[19px] top-3 bottom-3 w-[2px] bg-[#E2E8F0] rounded-full"
+                  className="absolute left-[11px] sm:left-[19px] top-3 bottom-3 w-[2px] bg-[#E6E4DD] rounded-full"
                 />
                 {/* Scroll-Linked Progress Line */}
                 <motion.div
@@ -686,7 +665,7 @@ export const StoryAndCvView: React.FC<StoryAndCvViewProps> = ({
                   animate={{ scaleY: timelineProgress }}
                   transition={{ type: 'spring', stiffness: 120, damping: 28 }}
                   style={{ transformOrigin: 'top' }}
-                  className="absolute left-[11px] sm:left-[19px] top-3 bottom-3 w-[2px] bg-[#0F172A] rounded-full"
+                  className="absolute left-[11px] sm:left-[19px] top-3 bottom-3 w-[2px] bg-[#141413] rounded-full"
                 />
 
                 <div className="space-y-4">
@@ -714,10 +693,8 @@ export const StoryAndCvView: React.FC<StoryAndCvViewProps> = ({
                       >
                         {/* Timeline Node Dot */}
                         <div
-                          className={`absolute -left-[21px] sm:-left-[29px] top-6 w-4 h-4 rounded-full border-[3px] border-[#FAF9F6] transition-all duration-200 ${
-                            isExpanded || isHovered
-                              ? 'bg-[#0F172A] ring-4 ring-[#0F172A]/15 scale-110'
-                              : 'bg-[#64748B]'
+                          className={`absolute -left-[21px] sm:-left-[29px] top-6 w-3.5 h-3.5 rounded-full border-[3px] border-[#FAF9F6] transition-colors duration-200 ${
+                            isExpanded || isHovered ? 'bg-[#141413]' : 'bg-[#8E8C84]'
                           }`}
                         />
 
@@ -733,35 +710,35 @@ export const StoryAndCvView: React.FC<StoryAndCvViewProps> = ({
                               toggleRoleAccordion(exp.id);
                             }
                           }}
-                          className={`group rounded-2xl bg-white border transition-all duration-200 p-6 sm:p-7 cursor-pointer ${
+                          className={`group rounded-2xl bg-white border transition-colors duration-200 p-6 sm:p-7 cursor-pointer ${
                             isExpanded || isHovered
-                              ? 'border-[#0F172A] shadow-[0_12px_32px_-12px_rgba(15,23,42,0.08)]'
-                              : 'border-[#E2E8F0] hover:border-[#0F172A]'
+                              ? 'border-[#141413]'
+                              : 'border-[#E6E4DD] hover:border-[#141413]'
                           }`}
                         >
                           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 sm:gap-6">
                             <div className="space-y-1">
-                              <div className="flex flex-wrap items-center gap-2 text-xs font-mono text-[#0F172A] tabular-nums">
+                              <div className="flex flex-wrap items-center gap-2 text-xs font-mono text-[#141413] tabular-nums">
                                 <span>{exp.period}</span>
-                                <span className="text-[#CBD5E1]">·</span>
-                                <span className="font-sans font-semibold text-[#64748B]">
+                                <span className="text-[#8E8C84]">·</span>
+                                <span className="font-sans font-semibold text-[#575652]">
                                   {exp.organization} ({exp.location})
                                 </span>
                               </div>
-                              <h3 className="text-lg sm:text-xl font-display font-bold text-[#0F172A]">
+                              <h3 className="text-lg sm:text-xl font-display font-bold text-[#141413]">
                                 {exp.role}
                               </h3>
                             </div>
 
                             <div className="flex items-center gap-2 self-start sm:self-center shrink-0">
-                              <span className="text-[11px] font-semibold uppercase tracking-[0.06em] text-[#64748B]">
-                                {isExpanded ? 'Hide Scope' : 'Expand Scope'}
+                              <span className="text-xs font-medium text-[#575652]">
+                                {isExpanded ? 'Hide Scope' : 'View Scope'}
                               </span>
                               <div
-                                className={`w-7 h-7 rounded-full border border-[#E2E8F0] flex items-center justify-center transition-transform duration-200 ${
+                                className={`w-7 h-7 rounded-full border border-[#E6E4DD] flex items-center justify-center transition-transform duration-200 ${
                                   isExpanded
-                                    ? 'rotate-180 bg-[#0F172A] text-white border-[#0F172A]'
-                                    : 'text-[#0F172A]'
+                                    ? 'rotate-180 bg-[#141413] text-white border-[#141413]'
+                                    : 'text-[#141413]'
                                 }`}
                               >
                                 <ChevronDown className="w-4 h-4" />
@@ -769,27 +746,11 @@ export const StoryAndCvView: React.FC<StoryAndCvViewProps> = ({
                             </div>
                           </div>
 
-                          <p className="text-sm text-[#475569] leading-relaxed mt-2.5">
+                          <p className="text-sm text-[#3F3E3A] leading-relaxed mt-2.5">
                             {exp.summary}
                           </p>
 
-                          {/* Interactive Role Skills & Tools Chips */}
-                          <div className="flex flex-wrap items-center gap-1.5 mt-4">
-                            {roleSkills.map((skill) => (
-                              <span
-                                key={skill}
-                                className={`px-2.5 py-0.5 rounded-md text-[11px] font-medium border transition-colors duration-200 ${
-                                  isHovered
-                                    ? 'bg-[#0F172A] text-white border-[#0F172A]'
-                                    : 'bg-[#F8FAFC] text-[#64748B] border-[#E2E8F0]'
-                                }`}
-                              >
-                                {skill}
-                              </span>
-                            ))}
-                          </div>
-
-                          {/* Expandable Impact Bullets */}
+                          {/* Expandable Impact Bullets & Role Competencies */}
                           <AnimatePresence initial={false}>
                             {isExpanded && (
                               <motion.div
@@ -799,19 +760,25 @@ export const StoryAndCvView: React.FC<StoryAndCvViewProps> = ({
                                 transition={{ duration: 0.22, ease: EASE_EDITORIAL }}
                                 className="overflow-hidden"
                               >
-                                <ul className="mt-5 pt-4 border-t border-[#F1F5F9] space-y-2.5">
+                                <ul className="mt-5 pt-4 border-t border-[#E6E4DD] space-y-2.5">
                                   {exp.highlights.map((bullet, bIdx) => (
                                     <li
                                       key={bIdx}
-                                      className="text-xs sm:text-sm text-[#334155] flex items-start gap-3 leading-relaxed"
+                                      className="text-xs sm:text-sm text-[#3F3E3A] flex items-start gap-2.5 leading-relaxed"
                                     >
-                                      <span className="font-mono text-[11px] font-bold text-[#0F172A] mt-0.5 shrink-0">
-                                        0{bIdx + 1}
+                                      <span className="font-mono text-xs font-semibold text-[#575652] mt-0.5 tabular-nums shrink-0">
+                                        {bIdx + 1}.
                                       </span>
                                       <span>{bullet}</span>
                                     </li>
                                   ))}
                                 </ul>
+                                {roleSkills.length > 0 && (
+                                  <p className="mt-4 pt-3 border-t border-[#E6E4DD] text-xs text-[#575652]">
+                                    <span className="font-semibold text-[#141413]">Focus areas: </span>
+                                    {roleSkills.join(' · ')}
+                                  </p>
+                                )}
                               </motion.div>
                             )}
                           </AnimatePresence>
@@ -826,43 +793,33 @@ export const StoryAndCvView: React.FC<StoryAndCvViewProps> = ({
             {/* =============================================================== */}
             {/* ELEVATED HONORS & EDUCATION LAYOUT                              */}
             {/* =============================================================== */}
-            <section className="space-y-12 pt-4 border-t border-[#E2E8F0]">
-              {/* Honors & Global Recognition Badge Cards */}
+            <section className="space-y-12 pt-6 border-t border-[#E6E4DD]">
+              {/* Honors & Global Recognition Cards */}
               <div className="space-y-6">
                 <div className="flex items-center justify-between">
-                  <div className="space-y-1">
-                    <div className="font-sans text-[12px] font-semibold uppercase tracking-[0.08em] text-[#64748B]">
-                      DISTINCTIONS &amp; GLOBAL STANDING
-                    </div>
-                    <h2 className="text-2xl sm:text-3xl font-display font-bold tracking-tight text-[#0F172A]">
-                      Honors &amp; Recognition
-                    </h2>
-                  </div>
-                  <Award className="w-6 h-6 text-[#0F172A] hidden sm:block" />
+                  <h2 className="text-2xl sm:text-3xl font-display font-bold tracking-tight text-[#141413]">
+                    Honors &amp; Recognition
+                  </h2>
+                  <Award className="w-5 h-5 text-[#141413] hidden sm:block" />
                 </div>
 
                 <div className="grid grid-cols-1 md:grid-cols-3 gap-5">
                   {HONORS_AND_RECOGNITION.map((honor) => (
                     <div
                       key={honor.id}
-                      className="group p-6 sm:p-7 rounded-2xl bg-white border border-[#E2E8F0] hover:border-[#0F172A] transition-all duration-300 flex flex-col justify-between space-y-4"
+                      className="p-6 sm:p-7 rounded-2xl bg-white border border-[#E6E4DD] hover:border-[#141413] transition-colors flex flex-col justify-between space-y-3"
                     >
-                      <div className="space-y-3">
-                        <div className="flex items-center justify-between gap-2">
-                          <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-[#F8FAFC] border border-[#E2E8F0] text-[11px] font-semibold uppercase tracking-[0.06em] text-[#0F172A]">
-                            <Sparkles className="w-3 h-3" />
-                            <span>{honor.issuer}</span>
-                          </span>
-                          <span className="font-mono text-xs font-semibold text-[#64748B] tabular-nums">
-                            {honor.year}
-                          </span>
+                      <div className="space-y-2.5">
+                        <div className="flex items-center justify-between gap-2 text-xs text-[#575652]">
+                          <span className="font-semibold text-[#141413]">{honor.issuer}</span>
+                          <span className="font-mono tabular-nums">{honor.year}</span>
                         </div>
 
-                        <h3 className="text-lg sm:text-xl font-display font-bold text-[#0F172A]">
+                        <h3 className="text-lg sm:text-xl font-display font-bold text-[#141413]">
                           {honor.title}
                         </h3>
 
-                        <p className="text-xs sm:text-sm text-[#475569] leading-relaxed">
+                        <p className="text-xs sm:text-sm text-[#575652] leading-relaxed">
                           {honor.detail}
                         </p>
                       </div>
@@ -871,37 +828,32 @@ export const StoryAndCvView: React.FC<StoryAndCvViewProps> = ({
                 </div>
               </div>
 
-              {/* Academic Credentials with Research & Campus Leadership Context */}
+              {/* Academic Credentials */}
               <div className="space-y-6">
                 <div className="flex items-center justify-between">
-                  <div className="space-y-1">
-                    <div className="font-sans text-[12px] font-semibold uppercase tracking-[0.08em] text-[#64748B]">
-                      ACADEMIC FOUNDATION · COMPUTER SCIENCE
-                    </div>
-                    <h2 className="text-2xl sm:text-3xl font-display font-bold tracking-tight text-[#0F172A]">
-                      Education
-                    </h2>
-                  </div>
-                  <GraduationCap className="w-6 h-6 text-[#0F172A] hidden sm:block" />
+                  <h2 className="text-2xl sm:text-3xl font-display font-bold tracking-tight text-[#141413]">
+                    Education
+                  </h2>
+                  <GraduationCap className="w-5 h-5 text-[#141413] hidden sm:block" />
                 </div>
 
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
                   {EDUCATION_HISTORY.map((edu) => (
                     <div
                       key={edu.degree}
-                      className="p-6 sm:p-7 rounded-2xl bg-white border border-[#E2E8F0] hover:border-[#0F172A] transition-colors flex flex-col justify-between space-y-4"
+                      className="p-6 sm:p-7 rounded-2xl bg-white border border-[#E6E4DD] hover:border-[#141413] transition-colors flex flex-col justify-between space-y-4"
                     >
                       <div className="space-y-2">
-                        <div className="flex items-center justify-between gap-2 text-xs font-mono text-[#64748B]">
+                        <div className="flex items-center justify-between gap-2 text-xs font-mono text-[#575652]">
                           <span>{edu.institution}</span>
                           <span className="tabular-nums font-semibold">{edu.period}</span>
                         </div>
-                        <h3 className="text-lg sm:text-xl font-display font-bold text-[#0F172A]">
+                        <h3 className="text-lg sm:text-xl font-display font-bold text-[#141413]">
                           {edu.degree}
                         </h3>
                       </div>
 
-                      <p className="text-xs sm:text-sm text-[#475569] leading-relaxed pt-3 border-t border-[#F1F5F9]">
+                      <p className="text-xs sm:text-sm text-[#575652] leading-relaxed pt-3 border-t border-[#E6E4DD]">
                         {edu.highlight}
                       </p>
                     </div>

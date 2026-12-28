@@ -4,7 +4,6 @@ import {
   AlertCircle,
   ArrowRight,
   ArrowUpRight,
-  Award,
   BookOpen,
   Calendar,
   Check,
@@ -12,23 +11,17 @@ import {
   ChevronDown,
   Copy,
   Download,
-  ExternalLink,
   Eye,
-  GraduationCap,
+  FileText,
   Instagram,
   Linkedin,
-  Lock,
   Mail,
   MapPin,
-  Menu,
   Mic,
-  Moon,
   Phone,
   Play,
-  Plus,
   Send,
   ShieldCheck,
-  Sun,
   X,
 } from 'lucide-react';
 import {
@@ -41,15 +34,10 @@ import {
   serverTimestamp,
 } from 'firebase/firestore';
 import {
-  CORE_COMPETENCIES,
   CORE_SERVICE_PILLARS,
   BUYER_FAQ_ITEMS,
-  CV_PDF_URL,
-  EDUCATION_HISTORY,
-  HONORS_AND_RECOGNITION,
   INITIAL_PROJECTS,
   PageId,
-  PROFESSIONAL_EXPERIENCE,
   ProjectCategory,
   ProjectItem,
   PUBLICATIONS_AND_FEATURES,
@@ -59,14 +47,10 @@ import {
   STEPHANIE_BOOKS,
   STEPHANIE_PORTRAITS,
 } from './data/portfolioData';
-import { EditorialVisualPlate } from './components/VisualPlates';
 import { BookMockup } from './components/BookMockup';
 import { AccessibilitySandbox } from './components/AccessibilitySandbox';
 import { EditorialPreloader } from './components/EditorialPreloader';
-import {
-  AddProjectModal,
-  SpeakingReaderModal,
-} from './components/ProjectModals';
+import { SpeakingReaderModal } from './components/ProjectModals';
 import { PhotoGalleryPressKit } from './components/PhotoGalleryPressKit';
 import { StoryAndCvView } from './components/StoryAndCvView';
 import { BlogView } from './components/BlogView';
@@ -74,18 +58,19 @@ import NavigationDrawer from './components/NavigationDrawer';
 import SocialMarqueeFooter from './components/SocialMarqueeFooter';
 import MyImpactSection from './components/MyImpactSection';
 import { ImpactView } from './components/ImpactView';
+import { FilterTabs } from './components/FilterTabs';
 import {
   FloatingAccessibilityWidget,
   AccessibilityPreferences,
 } from './components/FloatingAccessibilityWidget';
-import {
-  CmsAdminModal,
+import type {
   CmsSiteSettings,
   CmsProjectRecord,
   CmsArticleRecord,
-} from './components/CmsAdminModal';
+} from './types/cms';
+import { downloadSpeakerMediaKitOnePager } from './lib/mediaKitDownload';
 import { CmsPortalView } from './components/CmsPortalView';
-import { db, handleFirestoreError, OperationType } from './lib/firebase';
+import { db } from './lib/firebase';
 
 const DEFAULT_LINKEDIN_URL =
   'https://www.linkedin.com/in/egharevbastephanie?utm_source=share_via&utm_content=profile&utm_medium=member_android';
@@ -140,9 +125,6 @@ function getInitialPage(): PageId {
   }
   return 'overview';
 }
-
-const APPROVED_100_WORD_BIO =
-  'Stephanie Osasumwen Egharevba is a Nigerian Diversity & Inclusion Leader, Disability Inclusion Specialist, and Public Speaker based in Lagos. Ranked in the Top 3% of Global Speakers on Sessionize and named among ALX Nigeria’s Top 100 Women in Tech (2025), she serves as Associate Engagement Officer at Jobberman Nigeria and Talent Corp Ambassador for the Mastercard Foundation Associate Program. Previously Diversity & Inclusion Lead for the Mastercard Foundation Youth Advisory Council Nigeria, where she founded the 200+ member Alumni Disability Community, she audits digital platforms against WCAG usability standards for Rushbox and enterprise clients.';
 
 const DEFAULT_A11Y_PREFS: AccessibilityPreferences = {
   theme: 'light',
@@ -229,7 +211,6 @@ export default function App() {
   const [siteSettings, setSiteSettings] = useState<CmsSiteSettings>(DEFAULT_SITE_SETTINGS);
   const [cmsProjects, setCmsProjects] = useState<CmsProjectRecord[]>([]);
   const [cmsArticles, setCmsArticles] = useState<CmsArticleRecord[]>([]);
-  const [isCmsModalOpen, setIsCmsModalOpen] = useState<boolean>(false);
   const [cmsEditPostId, setCmsEditPostId] = useState<string | null>(null);
   const [isPrivacyModalOpen, setIsPrivacyModalOpen] = useState<boolean>(false);
 
@@ -242,28 +223,29 @@ export default function App() {
     }
   });
 
-  // Local + CMS Combined Projects
-  const [localProjects, setLocalProjects] = useState<ProjectItem[]>(() => {
-    try {
-      const saved = localStorage.getItem('stephanie_portfolio_projects_v10');
-      return saved ? JSON.parse(saved) : INITIAL_PROJECTS;
-    } catch {
-      return INITIAL_PROJECTS;
-    }
+  // Work page filter & expandable case study state (URL query-synced)
+  const [selectedCategory, setSelectedCategory] = useState<ProjectCategory>(() => {
+    if (typeof window === 'undefined') return 'All';
+    const cat = new URLSearchParams(window.location.search).get('category');
+    return cat === 'WCAG & Accessibility' || cat === 'D&I Strategy' || cat === 'Workforce & Tech'
+      ? cat
+      : 'All';
   });
-
-  // Work page filter & expandable case study state
-  const [selectedCategory, setSelectedCategory] = useState<ProjectCategory>('All');
   const [expandedWorkProjectId, setExpandedWorkProjectId] = useState<string | null>(null);
 
-  // Speaking page filter
+  // Speaking page filter (URL query-synced)
   const [selectedSpeakingFormat, setSelectedSpeakingFormat] = useState<
     'All' | SpeakingEngagement['format']
-  >('All');
+  >(() => {
+    if (typeof window === 'undefined') return 'All';
+    const fmt = new URLSearchParams(window.location.search).get('format');
+    return fmt === 'Keynote' || fmt === 'Fireside Chat' || fmt === 'Panel' || fmt === 'Broadcast'
+      ? fmt
+      : 'All';
+  });
 
   // Modals state
   const [activeSpeakingItem, setActiveSpeakingItem] = useState<SpeakingEngagement | null>(null);
-  const [isAddProjectOpen, setIsAddProjectOpen] = useState(false);
 
   // Accessible Enquiries & Speaker-Fee Request Form state
   const [contactName, setContactName] = useState('');
@@ -281,6 +263,9 @@ export default function App() {
   const [budgetRange, setBudgetRange] = useState('');
   const [contactMessage, setContactMessage] = useState('');
   const [ndpaConsent, setNdpaConsent] = useState(true);
+  const [sendConfirmationCopy, setSendConfirmationCopy] = useState(true);
+  const [honeypotWebsite, setHoneypotWebsite] = useState('');
+  const [downloadedMediaKitContact, setDownloadedMediaKitContact] = useState(false);
   const [formErrors, setFormErrors] = useState<Record<string, string>>({});
   const [touchedFields, setTouchedFields] = useState<Record<string, boolean>>({});
   const [isSubmittingEnquiry, setIsSubmittingEnquiry] = useState(false);
@@ -294,17 +279,10 @@ export default function App() {
   const [newsletterErrorMessage, setNewsletterErrorMessage] = useState('');
 
   // Collapsible FAQ state (collapsed by default to save space)
-  const [openHomeFaqIndex, setOpenHomeFaqIndex] = useState<number | null>(null);
   const [openWorkFaqIndex, setOpenWorkFaqIndex] = useState<number | null>(null);
   const [openContactFaqIndex, setOpenContactFaqIndex] = useState<number | null>(null);
 
-  // Next Webinar Sign-Up & Video Play state
-  const [isWebinarSignupOpen, setIsWebinarSignupOpen] = useState(false);
-  const [webinarName, setWebinarName] = useState('');
-  const [webinarEmail, setWebinarEmail] = useState('');
-  const [webinarRole, setWebinarRole] = useState('');
-  const [webinarStatus, setWebinarStatus] = useState<'idle' | 'loading' | 'success' | 'error'>('idle');
-  const [webinarErrorMsg, setWebinarErrorMsg] = useState('');
+  // Next Webinar Video Play state
   const [isWebinarVideoPlaying, setIsWebinarVideoPlaying] = useState(false);
   const [isWebinarArrowActive, setIsWebinarArrowActive] = useState(false);
   const [webinarArrowPulse, setWebinarArrowPulse] = useState(0);
@@ -642,22 +620,48 @@ export default function App() {
     });
   }, [activePage]);
 
-  useEffect(() => {
-    try {
-      localStorage.setItem('stephanie_portfolio_projects_v9', JSON.stringify(localProjects));
-    } catch {
-      // ignore
-    }
-  }, [localProjects]);
-
-  // Handle browser back/forward buttons (smooth SSG / SPA navigation)
+  // Handle browser back/forward buttons (smooth SSG / SPA navigation + URL query sync)
   useEffect(() => {
     const handlePopState = () => {
       setActivePage(getInitialPage());
+      const params = new URLSearchParams(window.location.search);
+      const cat = params.get('category');
+      setSelectedCategory(
+        cat === 'WCAG & Accessibility' || cat === 'D&I Strategy' || cat === 'Workforce & Tech'
+          ? cat
+          : 'All'
+      );
+      const fmt = params.get('format');
+      setSelectedSpeakingFormat(
+        fmt === 'Keynote' || fmt === 'Fireside Chat' || fmt === 'Panel' || fmt === 'Broadcast'
+          ? fmt
+          : 'All'
+      );
     };
     window.addEventListener('popstate', handlePopState);
     return () => window.removeEventListener('popstate', handlePopState);
   }, []);
+
+  const handleSelectWorkCategory = (cat: ProjectCategory) => {
+    setSelectedCategory(cat);
+    setExpandedWorkProjectId(null);
+    if (typeof window !== 'undefined') {
+      const url = new URL(window.location.href);
+      if (cat === 'All') url.searchParams.delete('category');
+      else url.searchParams.set('category', cat);
+      window.history.replaceState(null, '', url.toString());
+    }
+  };
+
+  const handleSelectSpeakingFormat = (fmt: 'All' | SpeakingEngagement['format']) => {
+    setSelectedSpeakingFormat(fmt);
+    if (typeof window !== 'undefined') {
+      const url = new URL(window.location.href);
+      if (fmt === 'All') url.searchParams.delete('format');
+      else url.searchParams.set('format', fmt);
+      window.history.replaceState(null, '', url.toString());
+    }
+  };
 
   // Discrete admin shortcut (Ctrl+Shift+A or Meta+Shift+A) to access CMS Portal
   useEffect(() => {
@@ -742,6 +746,9 @@ export default function App() {
       if (trimmed.length === 0) {
         return 'Enquiry message is required. Please share details of your event or project.';
       }
+      if (trimmed.length < 10) {
+        return 'Please share at least 10 characters so Stephanie has context to respond.';
+      }
       return '';
     }
     if (field === 'ndpaConsent') {
@@ -815,6 +822,8 @@ export default function App() {
       budgetRange: budgetRange.trim() || 'Not specified',
       message: trimmedMessage,
       ndpaConsent: Boolean(ndpaConsent),
+      sendConfirmationCopy: Boolean(sendConfirmationCopy),
+      website: honeypotWebsite,
     };
 
     // 2. Dispatch to Express Backend (/api/enquiries) -> Sendbyte API
@@ -855,6 +864,13 @@ export default function App() {
             setIsSubmittingEnquiry(false);
             return;
           }
+        } else if (response.status === 429 && contentType.includes('application/json')) {
+          const errData = await response.json();
+          setFormErrors({
+            general: errData.message || 'Too many submissions in a short window. Please try again shortly.',
+          });
+          setIsSubmittingEnquiry(false);
+          return;
         }
       } catch (networkErr) {
         console.warn(`[Enquiry Dispatch] Endpoint ${endpoint} unreachable:`, networkErr);
@@ -969,75 +985,7 @@ export default function App() {
     }
   };
 
-  // Webinar Sign-Up Handler
-  const handleWebinarSignupSubmit = async (e: React.FormEvent) => {
-    e.preventDefault();
-    setWebinarErrorMsg('');
-
-    const trimmedName = webinarName.trim();
-    const trimmedEmail = webinarEmail.trim();
-    const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
-
-    if (!trimmedName) {
-      setWebinarStatus('error');
-      setWebinarErrorMsg('Please enter your name.');
-      return;
-    }
-    if (!trimmedEmail || !emailRegex.test(trimmedEmail)) {
-      setWebinarStatus('error');
-      setWebinarErrorMsg('Please enter a valid email address.');
-      return;
-    }
-
-    setWebinarStatus('loading');
-
-    try {
-      await fetch('/api/subscribe', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ email: trimmedEmail }),
-      }).catch(() => {});
-
-      try {
-        await addDoc(collection(db, 'newsletter_subscribers'), {
-          email: trimmedEmail,
-          name: trimmedName,
-          role: webinarRole.trim() || 'Webinar Attendee',
-          source: 'next_webinar_signup',
-          consent: true,
-          createdAt: serverTimestamp(),
-        });
-      } catch {
-        // ignore offline/duplicate
-      }
-
-      try {
-        await addDoc(collection(db, 'enquiries'), {
-          name: trimmedName,
-          email: trimmedEmail,
-          organization: webinarRole.trim() || 'Webinar Registrant',
-          inquiryType: 'Keynote Speaking',
-          message: `Signed up to attend Stephanie's next webinar ("Building products that refuse to leave anyone behind").`,
-          ndpaConsent: true,
-          status: 'new',
-          createdAt: serverTimestamp(),
-          updatedAt: serverTimestamp(),
-        });
-      } catch {
-        // ignore offline
-      }
-
-      setWebinarStatus('success');
-      setWebinarName('');
-      setWebinarEmail('');
-      setWebinarRole('');
-    } catch {
-      setWebinarStatus('error');
-      setWebinarErrorMsg('Could not complete sign-up right now. Please try again.');
-    }
-  };
-
-  // Merge CMS published projects with initial CV projects
+  // Merge CMS published projects with curated CV projects
   const mappedCmsProjects: ProjectItem[] = cmsProjects.map((cp) => ({
     id: cp.id,
     title: cp.title,
@@ -1052,10 +1000,10 @@ export default function App() {
     challenge: cp.challenge,
     intervention: cp.intervention,
     impactMetrics: cp.impactMetrics.split('|').map((s) => s.trim()),
-    deliverables: ['WCAG 2.2 AAVerified Deliverable', cp.imageAlt],
+    deliverables: ['WCAG 2.2 AA Audit Report'],
   }));
 
-  const allProjects = [...mappedCmsProjects, ...localProjects];
+  const allProjects = [...mappedCmsProjects, ...INITIAL_PROJECTS];
 
   const filteredProjects =
     selectedCategory === 'All'
@@ -1066,16 +1014,6 @@ export default function App() {
     selectedSpeakingFormat === 'All'
       ? SPEAKING_AND_WRITING
       : SPEAKING_AND_WRITING.filter((s) => s.format === selectedSpeakingFormat);
-
-  const navItems: { id: PageId; label: string }[] = [
-    { id: 'overview', label: 'Home' },
-    { id: 'cv', label: 'Story & CV' },
-    { id: 'work', label: 'Work' },
-    { id: 'speaking', label: 'Speaking' },
-    { id: 'books', label: 'Books' },
-    { id: 'blog', label: 'Blog' },
-    { id: 'gallery', label: 'Gallery' },
-  ];
 
   const toggleDarkLightMode = () => {
     setA11yPrefs((prev) => ({
@@ -1262,7 +1200,7 @@ export default function App() {
                           navigateTo('cv');
                         }
                       }}
-                      className="group relative w-full h-[380px] sm:h-[480px] lg:h-[520px] rounded-2xl sm:rounded-3xl overflow-hidden bg-[#FAF9F6] border border-[#E2E8F0] shadow-[0_20px_50px_-20px_rgba(15,23,42,0.18)] cursor-pointer"
+                      className="group relative w-full h-[380px] sm:h-[480px] lg:h-[520px] rounded-2xl sm:rounded-3xl overflow-hidden bg-[#FAF9F6] border border-[#E6E4DD] shadow-[0_20px_50px_-20px_rgba(20,20,19,0.16)] cursor-pointer"
                     >
                       <img
                         src={STEPHANIE_PORTRAITS[1].src}
@@ -1282,12 +1220,8 @@ export default function App() {
                     transition={{ duration: 0.7, delay: 0.16, ease: EASE_EDITORIAL }}
                     className="lg:col-span-7 space-y-5 sm:space-y-6"
                   >
-                    <div className="font-sans text-[11px] sm:text-[12px] font-semibold uppercase tracking-[0.08em] text-[#64748B]">
-                      STEPHANIE’S STORY
-                    </div>
-
                     <h2
-                      className="font-display font-bold tracking-[-0.03em] text-[#0F172A] leading-[1.12]"
+                      className="font-display font-bold tracking-[-0.03em] text-[#141413] leading-[1.12]"
                       style={{
                         fontSize: 'clamp(1.75rem, 4vw, 2.75rem)',
                       }}
@@ -1295,7 +1229,7 @@ export default function App() {
                       “{siteSettings.heroQuote}”
                     </h2>
 
-                    <p className="font-sans text-[15px] sm:text-[18px] text-[#334155] leading-[1.65] max-w-[54ch]">
+                    <p className="font-sans text-[15px] sm:text-[18px] text-[#3F3E3A] leading-[1.65] max-w-[54ch]">
                       Born with Osteogenesis Imperfecta in Lagos, Stephanie turns lived experience
                       and technical expertise into action, leading disability inclusion strategy,
                       WCAG platform auditing, and inclusive workforce programs across Africa and
@@ -1310,7 +1244,7 @@ export default function App() {
                           navigateTo('cv');
                         }}
                         aria-label="See Stephanie Egharevba's journey and executive CV"
-                        className="group px-7 py-3.5 text-sm font-semibold text-white bg-[#111111] hover:bg-[#3F3E3A] active:scale-[0.98] rounded-full transition-all inline-flex items-center justify-center gap-2.5 cursor-pointer shadow-sm w-fit"
+                        className="group px-7 py-3.5 text-sm font-semibold text-white bg-[#141413] hover:bg-[#3F3E3A] active:scale-[0.98] rounded-full transition-all inline-flex items-center justify-center gap-2.5 cursor-pointer shadow-sm w-fit"
                       >
                         <span>See Stephanie Egharevba&apos;s Journey</span>
                         <ArrowRight className="w-4 h-4 transition-transform group-hover:translate-x-1" />
@@ -1320,13 +1254,13 @@ export default function App() {
                 </div>
               </motion.section>
 
-              {/* SECTION 3: "WHAT STEPHANIE DOES" - BESPOKE EDITORIAL PRACTICE CARDS */}
+              {/* SECTION 3: "WHAT STEPHANIE DOES" - EDITORIAL PRACTICE CARDS */}
               <motion.section
                 initial={a11yPrefs.reduceMotion ? false : { opacity: 0, y: 36 }}
                 whileInView={{ opacity: 1, y: 0 }}
                 viewport={{ once: true, margin: '-70px' }}
                 transition={{ duration: 0.75, ease: EASE_EDITORIAL }}
-                className="border-t border-[#E2E8F0] bg-white py-12 sm:py-20 lg:py-24"
+                className="border-t border-[#E6E4DD] bg-white py-12 sm:py-20 lg:py-24"
               >
                 <div className="max-w-[1200px] mx-auto px-4 sm:px-6 space-y-8 sm:space-y-10">
                   <motion.div
@@ -1336,14 +1270,9 @@ export default function App() {
                     transition={{ duration: 0.6, ease: EASE_EDITORIAL }}
                     className="flex flex-col sm:flex-row sm:items-end justify-between gap-4"
                   >
-                    <div className="space-y-1.5">
-                      <div className="font-sans text-[11px] sm:text-[12px] font-semibold uppercase tracking-[0.08em] text-[#64748B]">
-                        EXECUTIVE PRACTICE &amp; ADVISORY
-                      </div>
-                      <h2 className="text-2xl sm:text-3xl font-display font-bold tracking-tight text-[#0F172A]">
-                        What Stephanie Does
-                      </h2>
-                    </div>
+                    <h2 className="text-2xl sm:text-3xl font-display font-bold tracking-tight text-[#141413]">
+                      What Stephanie Does
+                    </h2>
                     <a
                       href="/work"
                       onClick={(e) => {
@@ -1351,7 +1280,7 @@ export default function App() {
                         navigateTo('work');
                       }}
                       aria-label="Explore WCAG Case Studies and Interactive Contrast Lab"
-                      className="text-sm font-semibold text-[#0F172A] hover:text-[#475569] transition-colors inline-flex items-center gap-1.5 cursor-pointer self-start sm:self-auto"
+                      className="text-sm font-semibold text-[#141413] hover:text-[#575652] transition-colors inline-flex items-center gap-1.5 cursor-pointer self-start sm:self-auto"
                     >
                       <span>Explore WCAG Case Studies &amp; Contrast Lab</span>
                       <ArrowRight className="w-4 h-4" />
@@ -1379,23 +1308,23 @@ export default function App() {
                           navigateTo('work');
                         }
                       }}
-                      className="group p-6 sm:p-8 rounded-2xl bg-white border border-[#E2E8F0] hover:border-[#0F172A] transition-colors duration-200 flex flex-col justify-between space-y-6 cursor-pointer"
+                      className="group p-6 sm:p-8 rounded-2xl bg-white border border-[#E6E4DD] hover:border-[#141413] transition-colors duration-200 flex flex-col justify-between space-y-6 cursor-pointer"
                     >
-                      <div className="space-y-4">
-                        <div className="font-sans text-[11px] font-semibold uppercase tracking-[0.08em] text-[#64748B]">
-                          RUSHBOX · PLATFORM AUDITS
+                      <div className="space-y-3">
+                        <div className="text-xs font-medium text-[#575652]">
+                          Rushbox &amp; Enterprise Platforms
                         </div>
-                        <h3 className="text-xl sm:text-2xl font-display font-bold tracking-tight text-[#0F172A]">
+                        <h3 className="text-xl sm:text-2xl font-display font-bold tracking-tight text-[#141413]">
                           WCAG &amp; Digital Accessibility Audits
                         </h3>
-                        <p className="text-[14px] sm:text-[15px] text-[#475569] leading-relaxed">
+                        <p className="text-[14px] sm:text-[15px] text-[#3F3E3A] leading-relaxed">
                           End-to-end WCAG 2.1 and 2.2 Level AA accessibility auditing for web and
                           mobile platforms, uncovering keyboard focus traps, screen-reader barriers,
                           and shipping remediated user journeys across Nigeria and Africa.
                         </p>
                       </div>
 
-                      <div className="pt-4 border-t border-[#F1F5F9] flex items-center justify-between text-xs font-semibold text-[#0F172A] group-hover:text-[#475569] transition-colors">
+                      <div className="pt-4 border-t border-[#E6E4DD] flex items-center justify-between text-xs font-semibold text-[#141413] group-hover:text-[#575652] transition-colors">
                         <span>Explore WCAG Case Studies &amp; Contrast Lab</span>
                         <ArrowRight className="w-4 h-4 transition-transform group-hover:translate-x-1" />
                       </div>
@@ -1421,23 +1350,23 @@ export default function App() {
                           navigateTo('work');
                         }
                       }}
-                      className="group p-6 sm:p-8 rounded-2xl bg-white border border-[#E2E8F0] hover:border-[#0F172A] transition-colors duration-200 flex flex-col justify-between space-y-6 cursor-pointer"
+                      className="group p-6 sm:p-8 rounded-2xl bg-white border border-[#E6E4DD] hover:border-[#141413] transition-colors duration-200 flex flex-col justify-between space-y-6 cursor-pointer"
                     >
-                      <div className="space-y-4">
-                        <div className="font-sans text-[11px] font-semibold uppercase tracking-[0.08em] text-[#64748B]">
-                          MASTERCARD FOUNDATION · PARTNER
+                      <div className="space-y-3">
+                        <div className="text-xs font-medium text-[#575652]">
+                          Mastercard Foundation &amp; NGO Advisory
                         </div>
-                        <h3 className="text-xl sm:text-2xl font-display font-bold tracking-tight text-[#0F172A]">
+                        <h3 className="text-xl sm:text-2xl font-display font-bold tracking-tight text-[#141413]">
                           Inclusive Program &amp; D&amp;I Advisory
                         </h3>
-                        <p className="text-[14px] sm:text-[15px] text-[#475569] leading-relaxed">
+                        <p className="text-[14px] sm:text-[15px] text-[#3F3E3A] leading-relaxed">
                           Promoting disability inclusion across NGOs, foundations, and the Youth
                           Advisory Council through accessible grantmaking portals, inclusive
                           communication, and workforce placement governance.
                         </p>
                       </div>
 
-                      <div className="pt-4 border-t border-[#F1F5F9] flex items-center justify-between text-xs font-semibold text-[#0F172A] group-hover:text-[#475569] transition-colors">
+                      <div className="pt-4 border-t border-[#E6E4DD] flex items-center justify-between text-xs font-semibold text-[#141413] group-hover:text-[#575652] transition-colors">
                         <span>Review Inclusive Program Case Studies</span>
                         <ArrowRight className="w-4 h-4 transition-transform group-hover:translate-x-1" />
                       </div>
@@ -1463,22 +1392,22 @@ export default function App() {
                           navigateTo('speaking');
                         }
                       }}
-                      className="group p-6 sm:p-8 rounded-2xl bg-white border border-[#E2E8F0] hover:border-[#0F172A] transition-colors duration-200 flex flex-col justify-between space-y-6 cursor-pointer"
+                      className="group p-6 sm:p-8 rounded-2xl bg-white border border-[#E6E4DD] hover:border-[#141413] transition-colors duration-200 flex flex-col justify-between space-y-6 cursor-pointer"
                     >
-                      <div className="space-y-4">
-                        <div className="font-sans text-[11px] font-semibold uppercase tracking-[0.08em] text-[#64748B]">
-                          TOP 3% GLOBAL SPEAKER · SESSIONIZE
+                      <div className="space-y-3">
+                        <div className="text-xs font-medium text-[#575652]">
+                          Sessionize Top 3% Global Speaker
                         </div>
-                        <h3 className="text-xl sm:text-2xl font-display font-bold tracking-tight text-[#0F172A]">
+                        <h3 className="text-xl sm:text-2xl font-display font-bold tracking-tight text-[#141413]">
                           Keynote Speaking &amp; Executive Stages
                         </h3>
-                        <p className="text-[14px] sm:text-[15px] text-[#475569] leading-relaxed">
+                        <p className="text-[14px] sm:text-[15px] text-[#3F3E3A] leading-relaxed">
                           High-authority keynotes on AI accessibility, inclusive product leadership,
                           and resilient ecosystems delivered across Africa’s premier technology stages.
                         </p>
                       </div>
 
-                      <div className="pt-4 border-t border-[#F1F5F9] flex items-center justify-between text-xs font-semibold text-[#0F172A] group-hover:text-[#475569] transition-colors">
+                      <div className="pt-4 border-t border-[#E6E4DD] flex items-center justify-between text-xs font-semibold text-[#141413] group-hover:text-[#575652] transition-colors">
                         <span>Watch Keynotes &amp; Speaking Topics</span>
                         <ArrowRight className="w-4 h-4 transition-transform group-hover:translate-x-1" />
                       </div>
@@ -1504,22 +1433,22 @@ export default function App() {
                           navigateTo('books');
                         }
                       }}
-                      className="group p-6 sm:p-8 rounded-2xl bg-white border border-[#E2E8F0] hover:border-[#0F172A] transition-colors duration-200 flex flex-col justify-between space-y-6 cursor-pointer"
+                      className="group p-6 sm:p-8 rounded-2xl bg-white border border-[#E6E4DD] hover:border-[#141413] transition-colors duration-200 flex flex-col justify-between space-y-6 cursor-pointer"
                     >
-                      <div className="space-y-4">
-                        <div className="font-sans text-[11px] font-semibold uppercase tracking-[0.08em] text-[#64748B]">
-                          PUBLISHED FRAMEWORKS &amp; SELAR EDITIONS
+                      <div className="space-y-3">
+                        <div className="text-xs font-medium text-[#575652]">
+                          Published Frameworks &amp; Selar Editions
                         </div>
-                        <h3 className="text-xl sm:text-2xl font-display font-bold tracking-tight text-[#0F172A]">
+                        <h3 className="text-xl sm:text-2xl font-display font-bold tracking-tight text-[#141413]">
                           Frameworks &amp; Accessibility Toolkits
                         </h3>
-                        <p className="text-[14px] sm:text-[15px] text-[#475569] leading-relaxed">
+                        <p className="text-[14px] sm:text-[15px] text-[#3F3E3A] leading-relaxed">
                           Ready-to-deploy WCAG audit checklists, semantic HTML engineering guides,
                           and executive playbooks built for product teams and founders.
                         </p>
                       </div>
 
-                      <div className="pt-4 border-t border-[#F1F5F9] flex items-center justify-between text-xs font-semibold text-[#0F172A] group-hover:text-[#475569] transition-colors">
+                      <div className="pt-4 border-t border-[#E6E4DD] flex items-center justify-between text-xs font-semibold text-[#141413] group-hover:text-[#575652] transition-colors">
                         <span>Explore Accessibility Books &amp; Toolkits</span>
                         <ArrowRight className="w-4 h-4 transition-transform group-hover:translate-x-1" />
                       </div>
@@ -1537,10 +1466,10 @@ export default function App() {
                 className="bg-[#FAF9F6] py-10 sm:py-14 border-y border-[#E6E4DD]"
               >
                 <div className="max-w-[1200px] mx-auto px-4 sm:px-6 space-y-6">
-                  {/* Top Editorial Header Row (Screenshot Layout: WEBINARS + Horizontal Progress Line with Interactive Arrow Accent Bar) */}
+                  {/* Top Editorial Header Row */}
                   <div className="flex items-center gap-6 sm:gap-12">
-                    <span className="text-2xl sm:text-3xl font-display font-bold uppercase tracking-tight text-[#141413] shrink-0">
-                      WEBINARS
+                    <span className="text-2xl sm:text-3xl font-display font-bold tracking-tight text-[#141413] shrink-0">
+                      Webinars
                     </span>
                     <div className="flex-1 h-[2px] bg-[#E6E4DD] relative flex items-center justify-end">
                       <motion.a
@@ -1645,7 +1574,7 @@ export default function App() {
                       width="560"
                       height="315"
                       src="https://www.youtube.com/embed/qXBhHzLhYRg?si=clJOnxnZ6tzpebYF&enablejsapi=1&rel=0"
-                      title="YouTube video player"
+                      title="Stephanie Egharevba — Building products that refuse to leave anyone behind"
                       frameBorder="0"
                       allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share"
                       referrerPolicy="strict-origin-when-cross-origin"
@@ -1705,7 +1634,7 @@ export default function App() {
                 whileInView={{ opacity: 1, y: 0 }}
                 viewport={{ once: true, margin: '-70px' }}
                 transition={{ duration: 0.75, ease: EASE_EDITORIAL }}
-                className="max-w-[1200px] mx-auto px-4 sm:px-6 py-12 sm:py-20 lg:py-24 space-y-8 sm:space-y-10 border-t border-[#E2E8F0]"
+                className="max-w-[1200px] mx-auto px-4 sm:px-6 py-12 sm:py-20 lg:py-24 space-y-8 sm:space-y-10 border-t border-[#E6E4DD]"
               >
                 <motion.div
                   initial={a11yPrefs.reduceMotion ? false : { opacity: 0, y: 20 }}
@@ -1714,20 +1643,15 @@ export default function App() {
                   transition={{ duration: 0.6, ease: EASE_EDITORIAL }}
                   className="flex flex-col sm:flex-row sm:items-end justify-between gap-4"
                 >
-                  <div className="space-y-1.5">
-                    <div className="font-sans text-[11px] sm:text-[12px] font-semibold uppercase tracking-[0.08em] text-[#64748B]">
-                      AUTHOR &amp; CREATOR
-                    </div>
-                    <h2 className="text-2xl sm:text-3xl font-display font-bold tracking-tight text-[#0F172A]">
-                      Books &amp; Toolkits
-                    </h2>
-                  </div>
+                  <h2 className="text-2xl sm:text-3xl font-display font-bold tracking-tight text-[#141413]">
+                    Books &amp; Toolkits
+                  </h2>
 
                   <button
                     type="button"
                     onClick={() => navigateTo('books')}
                     aria-label="View complete publication details and Selar book list"
-                    className="text-sm font-semibold text-[#0F172A] hover:text-[#475569] transition-colors inline-flex items-center gap-1.5 cursor-pointer self-start sm:self-auto"
+                    className="text-sm font-semibold text-[#141413] hover:text-[#575652] transition-colors inline-flex items-center gap-1.5 cursor-pointer self-start sm:self-auto"
                   >
                     <span>View Complete Publication Details</span>
                     <ArrowRight className="w-4 h-4" />
@@ -1746,31 +1670,25 @@ export default function App() {
                       whileInView={{ opacity: 1, y: 0 }}
                       viewport={{ once: true, margin: '-50px' }}
                       transition={{ duration: 0.65, delay: idx * 0.12, ease: EASE_EDITORIAL }}
-                      className="group p-6 sm:p-8 rounded-2xl bg-white border border-[#E2E8F0] hover:border-[#0F172A] transition-colors duration-200 flex flex-col justify-between space-y-6"
+                      className="group p-6 sm:p-8 rounded-2xl bg-white border border-[#E6E4DD] hover:border-[#141413] transition-colors duration-200 flex flex-col justify-between space-y-6"
                     >
                       <div className="space-y-6">
-                        {/* Distinct Category Tag Only */}
-                        <div className="flex items-center justify-between">
-                          <span className="font-sans text-[11px] font-semibold uppercase tracking-[0.08em] text-[#64748B]">
-                            {book.tag}
-                          </span>
+                        <div className="text-xs font-medium text-[#575652]">
+                          {book.tag}
                         </div>
 
                         {/* Physical 2D/3D Hardcover Book Mockup */}
                         <BookMockup book={book} />
 
-                        {/* Title & Complete Two-Sentence Description (Never Truncated) */}
-                        <div className="space-y-2.5 pt-1">
-                          <h3 className="text-xl font-display font-bold tracking-tight text-[#0F172A] group-hover:text-[#475569] transition-colors">
+                        {/* Title */}
+                        <div className="pt-1">
+                          <h3 className="text-xl font-display font-bold tracking-tight text-[#141413] group-hover:text-[#575652] transition-colors">
                             {book.title}
                           </h3>
-                          <p className="text-sm text-[#475569] leading-relaxed">
-                            {book.description}
-                          </p>
                         </div>
                       </div>
 
-                      <div className="pt-4 border-t border-[#F1F5F9] flex items-center justify-between text-xs font-semibold text-[#0F172A] group-hover:text-[#475569] transition-colors">
+                      <div className="pt-4 border-t border-[#E6E4DD] flex items-center justify-between text-xs font-semibold text-[#141413] group-hover:text-[#575652] transition-colors">
                         <span>Buy {book.title} on Selar</span>
                         <ArrowUpRight className="w-4 h-4 transition-transform group-hover:translate-x-0.5 group-hover:-translate-y-0.5" />
                       </div>
@@ -1798,9 +1716,6 @@ export default function App() {
                   <div className="grid grid-cols-1 md:grid-cols-12 gap-8 sm:gap-10 items-center">
                     {/* Left: Editorial Sign-Off Copy & CTA */}
                     <div className="md:col-span-7 lg:col-span-8 space-y-4 text-center md:text-left order-2 md:order-1">
-                      <div className="font-mono text-[11px] font-semibold uppercase tracking-[0.12em] text-[#575652] dark:text-neutral-400">
-                        SAY HELLO
-                      </div>
                       <h2 className="text-2xl sm:text-3xl lg:text-4xl font-display font-bold tracking-tight text-[#141413] dark:text-white leading-[1.12]">
                         Have a stage, product, or big idea in mind?
                       </h2>
@@ -1867,49 +1782,38 @@ export default function App() {
             >
               {/* 1. Minimalist Header + Filter Tabs */}
               <div className="flex flex-col md:flex-row md:items-end justify-between gap-6 border-b border-[#E6E4DD] pb-6">
-                <div className="space-y-1">
-                  <div className="text-xs font-mono uppercase tracking-wider text-[#575652]">
-                    SELECTED WORK (0{filteredProjects.length})
-                  </div>
+                <div className="space-y-1.5">
                   <h1 className="text-3xl sm:text-5xl font-display font-bold tracking-tight text-[#141413]">
                     Work &amp; Audits
                   </h1>
+                  <p className="text-sm text-[#575652]">
+                    Case studies across WCAG 2.2 compliance, inclusive programs, and workforce strategy.
+                  </p>
                 </div>
 
                 <div className="flex flex-wrap items-center gap-2">
-                  <div
-                    role="group"
-                    aria-label="Filter projects by category"
-                    className="flex flex-wrap items-center gap-1 p-1 bg-[#F2EFE9] rounded-xl border border-[#E6E4DD]"
-                  >
-                    {(
+                  <FilterTabs
+                    ariaLabel="Filter projects by category"
+                    value={selectedCategory}
+                    onChange={handleSelectWorkCategory}
+                    options={(
                       ['All', 'WCAG & Accessibility', 'D&I Strategy', 'Workforce & Tech'] as const
-                    ).map((cat) => {
-                      const isActive = selectedCategory === cat;
-                      return (
-                        <button
-                          key={cat}
-                          type="button"
-                          onClick={() => setSelectedCategory(cat)}
-                          aria-pressed={isActive}
-                          className={`px-3 py-1.5 text-xs font-medium rounded-lg transition-colors whitespace-nowrap cursor-pointer ${
-                            isActive
-                              ? 'bg-white text-[#141413] shadow-xs font-semibold'
-                              : 'text-[#575652] hover:text-[#141413]'
-                          }`}
-                        >
-                          {cat}
-                        </button>
-                      );
-                    })}
-                  </div>
+                    ).map((cat) => ({
+                      value: cat,
+                      label: cat,
+                      count:
+                        cat === 'All'
+                          ? allProjects.length
+                          : allProjects.filter((p) => p.category === cat).length,
+                    }))}
+                  />
 
                   <button
                     type="button"
                     onClick={() => navigateTo('contact')}
                     className="px-4 py-2 text-xs font-semibold text-white bg-[#141413] hover:bg-[#3F3E3A] rounded-xl transition-colors cursor-pointer"
                   >
-                    Work With Me
+                    Book an Audit
                   </button>
                 </div>
               </div>
@@ -1930,7 +1834,7 @@ export default function App() {
                       >
                         {/* Index */}
                         <span className="col-span-2 sm:col-span-1 font-mono text-xs text-[#575652] tabular-nums">
-                          0{idx + 1}
+                          {idx + 1}.
                         </span>
 
                         {/* Client / Organization */}
@@ -1944,7 +1848,7 @@ export default function App() {
                         </span>
 
                         {/* Category & Toggle Symbol */}
-                        <span className="col-span-12 sm:col-span-3 flex items-center justify-between sm:justify-end gap-4 text-xs font-mono text-[#575652]">
+                        <span className="col-span-12 sm:col-span-3 flex items-center justify-between sm:justify-end gap-4 text-xs font-mono text-[#575652] tabular-nums">
                           <span>{project.year}</span>
                           <span className="w-7 h-7 rounded-full border border-[#E6E4DD] flex items-center justify-center text-sm font-mono text-[#141413] group-hover:border-[#141413] transition-colors">
                             {isExpanded ? '−' : '+'}
@@ -1958,7 +1862,7 @@ export default function App() {
                           <div className="md:col-span-1 hidden md:block" />
 
                           <div className="md:col-span-3 space-y-1">
-                            <div className="font-mono text-[11px] uppercase tracking-wider text-[#575652]">
+                            <div className="text-xs font-medium text-[#575652]">
                               Role &amp; Practice
                             </div>
                             <div className="font-semibold text-[#141413] text-sm">
@@ -1968,7 +1872,7 @@ export default function App() {
                           </div>
 
                           <div className="md:col-span-5 space-y-2">
-                            <div className="font-mono text-[11px] uppercase tracking-wider text-[#575652]">
+                            <div className="text-xs font-medium text-[#575652]">
                               Key Result
                             </div>
                             <p className="text-[#141413] text-sm leading-relaxed">
@@ -2011,13 +1915,12 @@ export default function App() {
 
               {/* 3. Compact 3-Column Services Strip */}
               <section aria-label="Services" className="grid grid-cols-1 md:grid-cols-3 gap-6">
-                {CORE_SERVICE_PILLARS.map((service, idx) => (
+                {CORE_SERVICE_PILLARS.map((service) => (
                   <div
                     key={service.id}
                     className="p-6 rounded-2xl bg-white border border-[#E6E4DD] flex flex-col justify-between gap-6"
                   >
                     <div className="space-y-2">
-                      <div className="font-mono text-xs text-[#575652]">0{idx + 1}</div>
                       <h2 className="text-lg font-display font-bold text-[#141413]">
                         {service.title}
                       </h2>
@@ -2056,7 +1959,7 @@ export default function App() {
                   id="work-faq-heading"
                   className="text-xl sm:text-2xl font-display font-bold tracking-tight text-[#141413]"
                 >
-                  FAQ
+                  Frequently Asked Questions
                 </h2>
 
                 <div className="divide-y divide-[#E6E4DD] border-y border-[#E6E4DD]">
@@ -2079,7 +1982,7 @@ export default function App() {
                           >
                             <span className="flex items-baseline gap-3">
                               <span className="font-mono text-xs text-[#575652] tabular-nums shrink-0">
-                                0{idx + 1}
+                                {idx + 1}.
                               </span>
                               <span
                                 itemProp="name"
@@ -2131,12 +2034,12 @@ export default function App() {
               {/* Header */}
               <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 border-b border-[#E6E4DD] pb-6">
                 <div className="space-y-1">
-                  <div className="text-xs font-mono text-[#575652]">
-                    TOP 3% GLOBAL SPEAKER · SESSIONIZE
-                  </div>
                   <h1 className="text-3xl sm:text-4xl font-display font-bold tracking-tight text-[#141413]">
-                    Speaking & Featured Videos
+                    Speaking &amp; Featured Videos
                   </h1>
+                  <p className="text-sm text-[#575652]">
+                    Top 3% Global Speaker on Sessionize covering AI accessibility, inclusive design, and disability equity.
+                  </p>
                 </div>
 
                 <div className="flex flex-wrap items-center gap-2.5">
@@ -2167,10 +2070,9 @@ export default function App() {
 
               {/* Embedded YouTube Speaking Videos Showcase */}
               <section aria-label="Featured Speaking Videos" className="space-y-4">
-                <div className="flex items-center gap-2 text-xs font-mono text-[#575652]">
-                  <Play className="w-3.5 h-3.5 text-[#141413]" />
-                  <span>WATCH STEPHANIE ON STAGE & IN CONVERSATION</span>
-                </div>
+                <h2 className="text-xl sm:text-2xl font-display font-bold text-[#141413]">
+                  Featured Keynotes &amp; Interviews
+                </h2>
 
                 <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
                   {SPEAKING_VIDEOS.map((video) => (
@@ -2190,10 +2092,10 @@ export default function App() {
                         />
                       </div>
                       <div className="p-4 sm:p-5 space-y-1">
-                        <div className="text-[11px] font-mono text-[#575652]">{video.tag}</div>
-                        <h2 className="text-base sm:text-lg font-display font-bold text-[#141413]">
+                        <div className="text-xs font-medium text-[#575652]">{video.tag}</div>
+                        <h3 className="text-base sm:text-lg font-display font-bold text-[#141413]">
                           {video.title}
-                        </h2>
+                        </h3>
                         <p className="text-xs text-[#575652]">{video.subtitle}</p>
                       </div>
                     </div>
@@ -2208,31 +2110,17 @@ export default function App() {
                     Key Speaking Engagements
                   </h2>
 
-                  <div
-                    role="group"
-                    aria-label="Filter speaking engagements"
-                    className="flex flex-wrap items-center gap-1.5 p-1 bg-[#F2EFE9] rounded-xl w-fit border border-[#E6E4DD]"
-                  >
-                    {(['All', 'Keynote', 'Fireside Chat', 'Panel', 'Broadcast'] as const).map(
-                      (fmt) => {
-                        const isActive = selectedSpeakingFormat === fmt;
-                        return (
-                          <button
-                            key={fmt}
-                            type="button"
-                            onClick={() => setSelectedSpeakingFormat(fmt)}
-                            className={`px-3 py-1.5 text-xs font-medium rounded-lg transition-colors whitespace-nowrap cursor-pointer ${
-                              isActive
-                                ? 'bg-white text-[#141413] shadow-xs font-semibold'
-                                : 'text-[#575652] hover:text-[#141413]'
-                            }`}
-                          >
-                            {fmt}
-                          </button>
-                        );
-                      }
+                  <FilterTabs
+                    ariaLabel="Filter speaking engagements"
+                    value={selectedSpeakingFormat}
+                    onChange={handleSelectSpeakingFormat}
+                    options={(['All', 'Keynote', 'Fireside Chat', 'Panel', 'Broadcast'] as const).map(
+                      (fmt) => ({
+                        value: fmt,
+                        label: fmt,
+                      })
                     )}
-                  </div>
+                  />
                 </div>
 
                 <div className="divide-y divide-[#E6E4DD] border-b border-[#E6E4DD]">
@@ -2251,9 +2139,9 @@ export default function App() {
                       className="group py-5 first:pt-0 grid grid-cols-1 sm:grid-cols-12 gap-2 sm:gap-6 items-center cursor-pointer"
                     >
                       <div className="sm:col-span-3 flex sm:flex-col items-center sm:items-start gap-2 sm:gap-0.5 text-xs text-[#575652] font-mono">
-                        <span className="text-[#141413] font-medium">{item.year}</span>
+                        <span className="text-[#141413] font-medium tabular-nums">{item.year}</span>
                         <span className="sm:hidden">·</span>
-                        <span>{item.format}</span>
+                        <span className="font-sans">{item.format}</span>
                       </div>
 
                       <div className="sm:col-span-7 space-y-0.5">
@@ -2265,7 +2153,7 @@ export default function App() {
 
                       <div className="sm:col-span-2 flex sm:justify-end">
                         <span className="text-xs font-medium text-[#575652] group-hover:text-[#141413] inline-flex items-center gap-1">
-                          Read Keynote Summary &amp; Takeaways
+                          Read summary
                           <ArrowUpRight className="w-3.5 h-3.5" />
                         </span>
                       </div>
@@ -2288,8 +2176,8 @@ export default function App() {
                     const CardContent = (
                       <>
                         <div className="flex items-center justify-between gap-2">
-                          <div className="text-xs text-[#575652] font-mono">
-                            {art.category.toUpperCase()} · {art.publisher} · {art.year}
+                          <div className="text-xs text-[#575652]">
+                            {art.category} · {art.publisher} · <span className="tabular-nums">{art.year}</span>
                           </div>
                           {hasLink && (
                             <ArrowUpRight className="w-4 h-4 text-[#575652] group-hover:text-[#141413] transition-transform group-hover:translate-x-0.5 group-hover:-translate-y-0.5 shrink-0" />
@@ -2332,8 +2220,8 @@ export default function App() {
                     const CardContent = (
                       <>
                         <div className="flex items-center justify-between gap-2">
-                          <div className="text-xs text-[#575652] font-mono">
-                            {pub.category.toUpperCase()} · {pub.publisher} · {pub.year}
+                          <div className="text-xs text-[#575652]">
+                            {pub.category} · {pub.publisher} · <span className="tabular-nums">{pub.year}</span>
                           </div>
                           {hasLink && (
                             <ArrowUpRight className="w-4 h-4 text-[#575652] group-hover:text-[#141413] transition-transform group-hover:translate-x-0.5 group-hover:-translate-y-0.5 shrink-0" />
@@ -2389,9 +2277,6 @@ export default function App() {
             >
               {/* Header */}
               <div className="space-y-2 border-b border-[#E6E4DD] pb-6">
-                <div className="text-xs font-mono text-[#575652]">
-                  PUBLISHED BOOKS & PRACTICAL TOOLKITS · SELAR
-                </div>
                 <h1 className="text-3xl sm:text-4xl font-display font-bold tracking-tight text-[#141413]">
                   Books by Stephanie Egharevba
                 </h1>
@@ -2409,14 +2294,11 @@ export default function App() {
                     initial={{ opacity: 0, y: 20 }}
                     animate={{ opacity: 1, y: 0 }}
                     transition={{ duration: 0.4, delay: idx * 0.08, ease: EASE_EDITORIAL }}
-                    className="p-8 bg-white border border-[#E2E8F0] hover:border-[#0F172A] rounded-2xl flex flex-col justify-between space-y-6 transition-colors"
+                    className="p-8 bg-white border border-[#E6E4DD] hover:border-[#141413] rounded-2xl flex flex-col justify-between space-y-6 transition-colors"
                   >
                     <div className="space-y-6">
-                      {/* Distinct Top Category Tag */}
-                      <div className="flex items-center justify-between">
-                        <span className="font-sans text-[11px] font-semibold uppercase tracking-[0.08em] text-[#64748B]">
-                          {book.tag}
-                        </span>
+                      <div className="text-xs font-medium text-[#575652]">
+                        {book.tag}
                       </div>
 
                       {/* Physical 3D Book Mockup */}
@@ -2424,16 +2306,16 @@ export default function App() {
 
                       {/* Book Title, Subtitle & Untruncated Description */}
                       <div className="space-y-3">
-                        <h2 className="text-2xl font-display font-bold tracking-tight text-[#0F172A]">
+                        <h2 className="text-2xl font-display font-bold tracking-tight text-[#141413]">
                           {book.title}
                         </h2>
-                        <p className="text-xs font-medium text-[#64748B]">{book.subtitle}</p>
-                        <p className="text-sm text-[#334155] leading-relaxed">{book.description}</p>
+                        <p className="text-xs font-medium text-[#575652]">{book.subtitle}</p>
+                        <p className="text-sm text-[#3F3E3A] leading-relaxed">{book.description}</p>
 
-                        <ul className="space-y-2 pt-3 border-t border-[#F1F5F9]">
+                        <ul className="space-y-2 pt-3 border-t border-[#E6E4DD]">
                           {book.highlights.map((hl, i) => (
-                            <li key={i} className="text-xs text-[#475569] flex items-start gap-2.5">
-                              <span className="font-sans text-[#0F172A] font-bold">•</span>
+                            <li key={i} className="text-xs text-[#3F3E3A] flex items-start gap-2.5">
+                              <span className="font-sans text-[#141413] font-bold">•</span>
                               <span>{hl}</span>
                             </li>
                           ))}
@@ -2446,7 +2328,7 @@ export default function App() {
                       target="_blank"
                       rel="noopener noreferrer"
                       aria-label={`Buy ${book.title} by Stephanie Egharevba on Selar (opens in new tab)`}
-                      className="w-full py-3.5 px-5 text-xs font-semibold text-white bg-[#111111] hover:bg-[#3F3E3A] rounded-full transition-colors inline-flex items-center justify-center gap-2"
+                      className="w-full py-3.5 px-5 text-xs font-semibold text-white bg-[#141413] hover:bg-[#3F3E3A] rounded-full transition-colors inline-flex items-center justify-center gap-2"
                     >
                       <span>Buy {book.title} on Selar</span>
                       <ArrowUpRight className="w-4 h-4" />
@@ -2536,11 +2418,8 @@ export default function App() {
                 {/* Left Column: Direct Contact, Social Media & Booking Links */}
                 <div className="lg:col-span-5 space-y-6">
                   <div className="space-y-2">
-                    <div className="text-xs font-mono text-[#575652]">
-                      SPEAKING · AUDITS · ADVISORY
-                    </div>
                     <h1 className="text-3xl sm:text-4xl font-display font-bold tracking-tight text-[#141413]">
-                      Enquiries & Booking
+                      Enquiries &amp; Booking
                     </h1>
                     <p className="text-sm sm:text-base text-[#3F3E3A]">
                       Book Stephanie for keynotes, request speaking fees, or commission a WCAG
@@ -2578,8 +2457,8 @@ export default function App() {
 
                     {/* Social Media Channels */}
                     <div className="border-t border-[#E6E4DD] pt-4 space-y-2.5">
-                      <div className="font-mono text-[10px] uppercase tracking-[0.14em] text-[#575652]">
-                        Official Social Channels
+                      <div className="text-xs font-medium text-[#575652]">
+                        Social Channels
                       </div>
                       <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
                         <a
@@ -2615,40 +2494,37 @@ export default function App() {
                       </div>
                     </div>
 
-                    {/* Prominent Direct Google Calendar Booking Card */}
+                    {/* Direct Google Calendar Booking Card */}
                     <div className="bg-[#0B0B0B] text-white rounded-2xl p-5 sm:p-6 space-y-3.5 border border-white/10 shadow-lg">
-                      <div className="flex items-center gap-2 text-[11px] font-mono font-semibold uppercase tracking-wider text-[#94A3B8]">
-                        <Calendar className="w-4 h-4 text-[#94A3B8]" />
-                        <span>GOOGLE CALENDAR BOOKING</span>
-                      </div>
-                      <h2 className="text-lg sm:text-xl font-display font-bold text-white">
-                        Book a 1-on-1 Session with Me
+                      <h2 className="text-lg sm:text-xl font-display font-bold text-white flex items-center gap-2">
+                        <Calendar className="w-4 h-4 text-[#94A3B8] shrink-0" />
+                        <span>Book a 1-on-1 Session</span>
                       </h2>
                       <p className="text-xs text-[#CBD5E1] leading-relaxed">
-                        Schedule a 1-on-1 WCAG Strategy Consultation, Keynote Planning Briefing, or Advisory Call directly on Google Calendar.
+                        Schedule a 1-on-1 WCAG strategy consultation, keynote planning briefing, or advisory call on Google Calendar.
                       </p>
                       <a
                         href={siteSettings.bookingCalendarUrl || 'https://calendar.app.google/HMDVYAq5z6YdywrE9'}
                         target="_blank"
                         rel="noopener noreferrer"
                         aria-label="Book a 1-on-1 session with Stephanie Egharevba on Google Calendar (opens in new tab)"
-                        className="w-full min-h-[44px] flex items-center justify-center gap-2 px-5 py-3 text-xs font-semibold text-[#0B0B0B] bg-white hover:bg-[#E2E8F0] rounded-xl transition-all cursor-pointer shadow-sm"
+                        className="w-full min-h-[44px] flex items-center justify-center gap-2 px-5 py-3 text-xs font-semibold text-[#0B0B0B] bg-white hover:bg-[#E6E4DD] rounded-xl transition-all cursor-pointer shadow-sm"
                       >
-                        <span>Book a Session on Google Calendar</span>
+                        <span>Book on Google Calendar</span>
                         <ArrowUpRight className="w-4 h-4" />
                       </a>
                     </div>
                   </div>
                 </div>
 
-                {/* Right Column: Accessible Server-Validated Form (No Puzzle CAPTCHA) */}
+                {/* Right Column: Direct Guided Booking Flow (Track Selector + Accessible Brief) */}
                 <div className="lg:col-span-7 bg-white border border-[#E6E4DD] rounded-2xl p-5 sm:p-8">
                   {submittedInquiry ? (
                     <div className="space-y-5" role="status" aria-live="polite">
                       <div className="flex items-center justify-between border-b border-[#E6E4DD] pb-4">
-                        <div>
-                          <span className="font-mono text-[10px] uppercase tracking-wider text-emerald-600 font-semibold">
-                            Confirmed · Ref #{submittedInquiry.referenceId}
+                        <div className="space-y-0.5">
+                          <span className="font-mono text-xs text-emerald-700 font-semibold">
+                            Confirmed · {submittedInquiry.referenceId}
                           </span>
                           <h2 className="text-xl font-display font-bold text-[#141413]">
                             Enquiry Logged, {submittedInquiry.name}
@@ -2665,11 +2541,38 @@ export default function App() {
 
                       <p className="text-xs sm:text-sm text-[#3F3E3A] leading-relaxed">
                         {submittedInquiry.confirmationMessage}
+                        {sendConfirmationCopy
+                          ? ` A confirmation copy has also been sent to ${submittedInquiry.email}.`
+                          : ''}
                       </p>
 
-                      <div className="bg-[#FAF9F6] border border-[#E6E4DD] rounded-xl p-4 font-mono text-xs text-[#272725] whitespace-pre-wrap">
-                        {`REF: ${submittedInquiry.referenceId}\nTO: stephanieegharevba83@gmail.com\nSUBJECT: ${submittedInquiry.engagementType} | ${submittedInquiry.organization}\nFROM: ${submittedInquiry.name} (${submittedInquiry.email})\nTIMELINE: ${submittedInquiry.timeline}${submittedInquiry.budgetRange ? `\nBUDGET TIER: ${submittedInquiry.budgetRange}` : ''}\n\n${submittedInquiry.message}`}
-                      </div>
+                      <dl className="bg-[#FAF9F6] border border-[#E6E4DD] rounded-xl p-4 space-y-2.5 text-xs">
+                        <div className="grid grid-cols-3 gap-2">
+                          <dt className="text-[#575652] font-medium">Reference ID</dt>
+                          <dd className="col-span-2 font-mono font-semibold text-[#141413]">
+                            {submittedInquiry.referenceId}
+                          </dd>
+                        </div>
+                        <div className="grid grid-cols-3 gap-2">
+                          <dt className="text-[#575652] font-medium">Engagement</dt>
+                          <dd className="col-span-2 text-[#141413]">
+                            {submittedInquiry.engagementType} · {submittedInquiry.organization}
+                          </dd>
+                        </div>
+                        <div className="grid grid-cols-3 gap-2">
+                          <dt className="text-[#575652] font-medium">Timeline</dt>
+                          <dd className="col-span-2 text-[#141413]">
+                            {submittedInquiry.timeline}
+                            {submittedInquiry.budgetRange ? ` · ${submittedInquiry.budgetRange}` : ''}
+                          </dd>
+                        </div>
+                        <div className="pt-2 border-t border-[#E6E4DD]">
+                          <dt className="text-[#575652] font-medium mb-1">Brief</dt>
+                          <dd className="text-[#141413] leading-relaxed whitespace-pre-wrap">
+                            {submittedInquiry.message}
+                          </dd>
+                        </div>
+                      </dl>
 
                       <div className="flex flex-wrap items-center gap-3">
                         <button
@@ -2702,7 +2605,155 @@ export default function App() {
                       </div>
                     </div>
                   ) : (
-                    <form onSubmit={handleContactSubmit} noValidate className="space-y-4">
+                    <form onSubmit={handleContactSubmit} noValidate className="space-y-5">
+                      {/* Honeypot anti-spam trap (hidden visually and from assistive tech) */}
+                      <div className="sr-only" aria-hidden="true">
+                        <label htmlFor="c-website">Leave this field empty</label>
+                        <input
+                          id="c-website"
+                          name="website"
+                          type="text"
+                          tabIndex={-1}
+                          autoComplete="off"
+                          value={honeypotWebsite}
+                          onChange={(e) => setHoneypotWebsite(e.target.value)}
+                        />
+                      </div>
+
+                      {/* Step 1: Guided Engagement Track Selector */}
+                      <div className="space-y-2.5 pb-4 border-b border-[#E6E4DD]">
+                        <div className="flex flex-wrap items-center justify-between gap-2">
+                          <span className="text-xs font-semibold text-[#141413]">
+                            1. Choose your engagement type
+                          </span>
+                          <span className="text-xs text-[#575652]">
+                            Replies within 24–48 hours
+                          </span>
+                        </div>
+
+                        <div
+                          role="group"
+                          aria-label="Select primary engagement track"
+                          className="grid grid-cols-1 sm:grid-cols-2 gap-2.5"
+                        >
+                          {(
+                            [
+                              {
+                                id: 'Keynote Speaking',
+                                label: 'Keynote Speaking',
+                                hint: 'Conferences, summits & panels',
+                                icon: Mic,
+                              },
+                              {
+                                id: 'WCAG Accessibility Audit',
+                                label: 'WCAG 2.2 AA Audit',
+                                hint: 'Web, mobile & screen-reader QA',
+                                icon: Eye,
+                              },
+                              {
+                                id: 'D&I Strategy Advisory',
+                                label: 'D&I Strategy Advisory',
+                                hint: 'Inclusive hiring, ERGs & training',
+                                icon: ShieldCheck,
+                              },
+                              {
+                                id: 'Speaking Fee & Availability Request',
+                                label: 'Speaking Fee & Dates',
+                                hint: 'Rate schedule & Q2–Q4 holds',
+                                icon: FileText,
+                              },
+                            ] as const
+                          ).map((track) => {
+                            const Icon = track.icon;
+                            const isSelected = engagementType === track.id;
+                            return (
+                              <button
+                                key={track.id}
+                                type="button"
+                                aria-pressed={isSelected}
+                                onClick={() => setEngagementType(track.id)}
+                                className={`text-left p-3 rounded-xl border transition-all cursor-pointer flex items-start gap-2.5 ${
+                                  isSelected
+                                    ? 'bg-[#141413] text-white border-[#141413] shadow-sm'
+                                    : 'bg-[#FAF9F6] text-[#141413] border-[#E6E4DD] hover:border-[#141413]'
+                                }`}
+                              >
+                                <Icon
+                                  className={`w-4 h-4 mt-0.5 shrink-0 ${
+                                    isSelected ? 'text-white' : 'text-[#575652]'
+                                  }`}
+                                />
+                                <div>
+                                  <div className="text-xs font-bold leading-snug">{track.label}</div>
+                                  <div
+                                    className={`text-[11px] leading-snug mt-0.5 ${
+                                      isSelected ? 'text-white/75' : 'text-[#575652]'
+                                    }`}
+                                  >
+                                    {track.hint}
+                                  </div>
+                                </div>
+                              </button>
+                            );
+                          })}
+                        </div>
+
+                        <div className="flex flex-wrap items-center justify-between gap-2 pt-1">
+                          <div className="flex flex-wrap items-center gap-1.5">
+                            {(
+                              ['1-on-1 Advisory Session', 'Media & Press'] as const
+                            ).map((altTrack) => {
+                              const active = engagementType === altTrack;
+                              return (
+                                <button
+                                  key={altTrack}
+                                  type="button"
+                                  aria-pressed={active}
+                                  onClick={() => setEngagementType(altTrack)}
+                                  className={`px-2.5 py-1 rounded-md text-[11px] font-medium border transition-colors cursor-pointer ${
+                                    active
+                                      ? 'bg-[#141413] text-white border-[#141413]'
+                                      : 'bg-white text-[#575652] border-[#E6E4DD] hover:border-[#141413] hover:text-[#141413]'
+                                  }`}
+                                >
+                                  {altTrack}
+                                </button>
+                              );
+                            })}
+                          </div>
+
+                          <button
+                            type="button"
+                            onClick={() => {
+                              downloadSpeakerMediaKitOnePager({
+                                bookingCalendarUrl: siteSettings.bookingCalendarUrl,
+                                linkedinUrl: siteSettings.linkedinUrl,
+                                substackUrl: siteSettings.substackUrl,
+                              });
+                              setDownloadedMediaKitContact(true);
+                              setTimeout(() => setDownloadedMediaKitContact(false), 3000);
+                            }}
+                            className="inline-flex items-center gap-1.5 text-[11px] font-semibold text-[#141413] underline hover:text-[#575652] cursor-pointer"
+                          >
+                            {downloadedMediaKitContact ? (
+                              <>
+                                <Check className="w-3.5 h-3.5 text-emerald-600" />
+                                <span>Media Kit One-Pager Downloaded</span>
+                              </>
+                            ) : (
+                              <>
+                                <Download className="w-3.5 h-3.5" />
+                                <span>Download Speaker &amp; Fee One-Pager</span>
+                              </>
+                            )}
+                          </button>
+                        </div>
+                      </div>
+
+                      <div className="text-xs font-semibold text-[#141413]">
+                        2. Brief and contact details
+                      </div>
+
                       {formErrors.general && (
                         <div
                           role="alert"
@@ -2849,63 +2900,6 @@ export default function App() {
 
                         <div>
                           <label
-                            htmlFor="c-type"
-                            className="block text-xs font-semibold text-[#141413] mb-1"
-                          >
-                            Enquiry Type
-                          </label>
-                          <select
-                            id="c-type"
-                            value={engagementType}
-                            onChange={(e) =>
-                              setEngagementType(
-                                e.target.value as
-                                  | '1-on-1 Advisory Session'
-                                  | 'Keynote Speaking'
-                                  | 'WCAG Accessibility Audit'
-                                  | 'D&I Strategy Advisory'
-                                  | 'Speaking Fee & Availability Request'
-                                  | 'Media & Press'
-                              )
-                            }
-                            className="w-full px-3.5 py-2.5 text-sm bg-[#FAF9F6] border border-[#E6E4DD] rounded-lg"
-                          >
-                            <option value="1-on-1 Advisory Session">
-                              1-on-1 Advisory / Consultation Session
-                            </option>
-                            <option value="Keynote Speaking">Keynote Speaking</option>
-                            <option value="Speaking Fee & Availability Request">
-                              Speaking Fee & Availability Request
-                            </option>
-                            <option value="WCAG Accessibility Audit">
-                              WCAG Accessibility Audit
-                            </option>
-                            <option value="D&I Strategy Advisory">D&I Strategy Advisory</option>
-                            <option value="Media & Press">Media & Press</option>
-                          </select>
-                        </div>
-                      </div>
-
-                      <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                        <div>
-                          <label
-                            htmlFor="c-timeline"
-                            className="block text-xs font-semibold text-[#141413] mb-1"
-                          >
-                            Event Date or Timeline (Optional)
-                          </label>
-                          <input
-                            id="c-timeline"
-                            type="text"
-                            value={timeline}
-                            onChange={(e) => setTimeline(e.target.value)}
-                            placeholder="e.g., Q3 2026 / Nov 15"
-                            className="w-full px-3.5 py-2.5 text-sm bg-[#FAF9F6] border border-[#E6E4DD] rounded-lg"
-                          />
-                        </div>
-
-                        <div>
-                          <label
                             htmlFor="c-budget"
                             className="block text-xs font-semibold text-[#141413] mb-1"
                           >
@@ -2935,6 +2929,29 @@ export default function App() {
                       </div>
 
                       <div>
+                        <label
+                          htmlFor="c-timeline"
+                          className="block text-xs font-semibold text-[#141413] mb-1"
+                        >
+                          {engagementType === 'WCAG Accessibility Audit'
+                            ? 'Target Launch / Audit Window (Optional)'
+                            : 'Event Date, Format (In-Person/Virtual) or Timeline (Optional)'}
+                        </label>
+                        <input
+                          id="c-timeline"
+                          type="text"
+                          value={timeline}
+                          onChange={(e) => setTimeline(e.target.value)}
+                          placeholder={
+                            engagementType === 'WCAG Accessibility Audit'
+                              ? 'e.g., Q3 2026 sprint · Web + iOS app'
+                              : 'e.g., Nov 15, 2026 · Lagos or Virtual'
+                          }
+                          className="w-full px-3.5 py-2.5 text-sm bg-[#FAF9F6] border border-[#E6E4DD] rounded-lg"
+                        />
+                      </div>
+
+                      <div>
                         <div className="flex items-center justify-between mb-1">
                           <label
                             htmlFor="c-msg"
@@ -2942,7 +2959,7 @@ export default function App() {
                           >
                             Enquiry Details <span className="text-red-600" aria-hidden="true">*</span>
                           </label>
-                          {touchedFields.message && !formErrors.message && contactMessage.trim().length > 0 && (
+                          {touchedFields.message && !formErrors.message && contactMessage.trim().length >= 10 && (
                             <span className="inline-flex items-center gap-1 text-[11px] font-medium text-emerald-700">
                               <CheckCircle2 className="w-3 h-3" /> Valid
                             </span>
@@ -2969,11 +2986,17 @@ export default function App() {
                               });
                             }
                           }}
-                          placeholder="Share your event theme, audience, or platform audit goals..."
+                          placeholder={
+                            engagementType === 'WCAG Accessibility Audit'
+                              ? 'Share your product URL/app platforms, target WCAG 2.2 AA goals, and key user journeys...'
+                              : engagementType === 'Speaking Fee & Availability Request'
+                              ? 'Share your event city/timezone, audience size, session format (keynote/panel/workshop), and dates...'
+                              : 'Share your event theme, audience, or accessibility advisory goals...'
+                          }
                           className={`w-full px-3.5 py-2.5 text-sm rounded-lg transition-colors outline-none ${
                             formErrors.message
                               ? 'bg-red-50/50 border-2 border-red-500 text-[#141413] focus:ring-2 focus:ring-red-500/20'
-                              : touchedFields.message && contactMessage.trim().length > 0
+                              : touchedFields.message && contactMessage.trim().length >= 10
                               ? 'bg-[#FAF9F6] border border-emerald-600/60 focus:border-[#141413]'
                               : 'bg-[#FAF9F6] border border-[#E6E4DD] focus:border-[#141413]'
                           }`}
@@ -2990,37 +3013,15 @@ export default function App() {
                         )}
                       </div>
 
-                      {/* NDPA & GDPR Consent Checkbox with Enhanced Visual State Feedback */}
-                      <div className="pt-1">
+                      {/* NDPA & GDPR Consent + Optional Enquirer Receipt Copy */}
+                      <div className="pt-1 space-y-3">
                         <div
-                          className={`rounded-xl p-3.5 sm:p-4 transition-all border ${
+                          className={`rounded-xl p-3.5 sm:p-4 transition-colors border ${
                             formErrors.ndpaConsent
-                              ? 'border-2 border-red-500 bg-red-50/70 ring-2 ring-red-500/15'
-                              : ndpaConsent
-                              ? 'border-[#141413]/30 bg-[#141413]/[0.04]'
-                              : 'border-amber-400 bg-amber-50/60'
+                              ? 'border-2 border-red-500 bg-red-50/70'
+                              : 'border-[#E6E4DD] bg-[#FAF9F6]'
                           }`}
                         >
-                          <div className="flex items-center justify-between gap-2 mb-2">
-                            <span className="inline-flex items-center gap-1.5 font-mono text-[10px] uppercase tracking-wider font-semibold text-[#141413]">
-                              <ShieldCheck
-                                className={`w-3.5 h-3.5 ${
-                                  ndpaConsent ? 'text-[#141413]' : 'text-amber-600'
-                                }`}
-                              />
-                              NDPA &amp; GDPR Data Protection Consent *
-                            </span>
-                            {ndpaConsent ? (
-                              <span className="inline-flex items-center gap-1 text-[11px] font-semibold text-emerald-700 bg-emerald-100/80 px-2 py-0.5 rounded">
-                                <CheckCircle2 className="w-3 h-3" /> Consent Active
-                              </span>
-                            ) : (
-                              <span className="inline-flex items-center gap-1 text-[11px] font-semibold text-red-700 bg-red-100/90 px-2 py-0.5 rounded">
-                                <AlertCircle className="w-3 h-3" /> Required
-                              </span>
-                            )}
-                          </div>
-
                           <label
                             htmlFor="c-ndpa-consent"
                             className="flex items-start gap-3 text-xs text-[#272725] cursor-pointer select-none"
@@ -3049,15 +3050,15 @@ export default function App() {
                               className="mt-0.5 w-4 h-4 rounded border-[#8E8C84] text-[#141413] focus:ring-2 focus:ring-[#141413] cursor-pointer shrink-0"
                             />
                             <span className="leading-relaxed">
-                              I consent to having my enquiry stored securely in accordance with the{' '}
+                              I consent to having my enquiry stored securely under the{' '}
                               <button
                                 type="button"
                                 onClick={() => setIsPrivacyModalOpen(true)}
                                 className="underline font-semibold text-[#141413] hover:text-[#575652] cursor-pointer"
                               >
                                 Nigeria Data Protection Act (NDPA) &amp; GDPR Privacy Policy
-                              </button>{' '}
-                              (you can request deletion at any time).
+                              </button>
+                              .
                             </span>
                           </label>
 
@@ -3072,9 +3073,25 @@ export default function App() {
                             </p>
                           )}
                         </div>
+
+                        <label
+                          htmlFor="c-receipt-copy"
+                          className="flex items-center gap-2.5 text-xs text-[#3F3E3A] cursor-pointer select-none px-1"
+                        >
+                          <input
+                            id="c-receipt-copy"
+                            type="checkbox"
+                            checked={sendConfirmationCopy}
+                            onChange={(e) => setSendConfirmationCopy(e.target.checked)}
+                            className="w-4 h-4 rounded border-[#8E8C84] text-[#141413] focus:ring-2 focus:ring-[#141413] cursor-pointer shrink-0"
+                          />
+                          <span>
+                            Email me a confirmation copy with my reference ID
+                          </span>
+                        </label>
                       </div>
 
-                      <div className="flex flex-wrap items-center justify-between gap-4 pt-2">
+                      <div className="pt-2">
                         <button
                           type="submit"
                           disabled={isSubmittingEnquiry}
@@ -3082,13 +3099,9 @@ export default function App() {
                         >
                           <Send className="w-3.5 h-3.5" />
                           {isSubmittingEnquiry
-                            ? 'Validating & Saving...'
-                            : 'Submit Accessible Enquiry'}
+                            ? 'Sending enquiry...'
+                            : `Send ${engagementType} Enquiry`}
                         </button>
-
-                        <span className="font-mono text-[10px] text-[#575652]">
-                          Protected by Honeypot Validation · No Visual CAPTCHAs
-                        </span>
                       </div>
                     </form>
                   )}
@@ -3101,9 +3114,6 @@ export default function App() {
                 className="rounded-2xl border border-[#E6E4DD] bg-white p-6 sm:p-8 flex flex-col lg:flex-row lg:items-center justify-between gap-6"
               >
                 <div className="space-y-1 max-w-xl">
-                  <div className="font-mono text-[10px] uppercase tracking-[0.16em] text-[#575652]">
-                    INCLUSION & ACCESSIBILITY DISPATCH
-                  </div>
                   <h2 className="text-xl font-display font-bold text-[#141413]">
                     Subscribe to Stephanie’s Newsletter
                   </h2>
@@ -3190,17 +3200,12 @@ export default function App() {
                 aria-labelledby="contact-faq-heading"
                 className="border-t border-[#E6E4DD] pt-12 space-y-6"
               >
-                <div className="space-y-1.5 max-w-2xl">
-                  <div className="font-mono text-xs font-semibold uppercase tracking-wider text-[#575652]">
-                    BUYER &amp; ORGANIZER FAQ
-                  </div>
-                  <h2
-                    id="contact-faq-heading"
-                    className="text-2xl sm:text-3xl font-display font-bold tracking-tight text-[#141413]"
-                  >
-                    Frequently Asked Questions Before Booking
-                  </h2>
-                </div>
+                <h2
+                  id="contact-faq-heading"
+                  className="text-2xl sm:text-3xl font-display font-bold tracking-tight text-[#141413]"
+                >
+                  Frequently Asked Questions Before Booking
+                </h2>
 
                 <div className="max-w-4xl divide-y divide-[#E6E4DD] border border-[#E6E4DD] rounded-2xl bg-white overflow-hidden">
                   {BUYER_FAQ_ITEMS.map((faq, idx) => {
@@ -3217,7 +3222,7 @@ export default function App() {
                           >
                             <span className="flex items-baseline gap-3.5 pr-2">
                               <span className="font-mono text-xs font-semibold text-[#575652] tabular-nums shrink-0">
-                                0{idx + 1}
+                                {idx + 1}.
                               </span>
                               <span className="text-sm sm:text-base font-display font-bold text-[#141413] leading-snug">
                                 {faq.question}
@@ -3358,7 +3363,6 @@ export default function App() {
         tiktokUrl="https://www.tiktok.com/@egharevba_stephanie?_r=1&_t=ZS-9B9xLrUfv1d"
         substackUrl={siteSettings.substackUrl || DEFAULT_SUBSTACK_URL}
         onOpenPrivacyPolicy={() => setIsPrivacyModalOpen(true)}
-        onNavigate={navigateTo}
       />
 
       {/* Privacy Policy & NDPA / GDPR Data Rights Modal */}
@@ -3402,8 +3406,7 @@ export default function App() {
                 >
                   stephanieegharevba83@gmail.com
                 </a>
-                . Administrators can permanently purge any record with one click inside the CMS
-                Enquiries Dashboard.
+                . Administrators can purge any record from the Enquiries dashboard.
               </p>
             </div>
             <div className="flex justify-end pt-2">
@@ -3419,27 +3422,11 @@ export default function App() {
         </div>
       )}
 
-      {/* Headless CMS, Enquiries Inbox, Backups & Backend Handover Brief Modal */}
-      <CmsAdminModal
-        isOpen={isCmsModalOpen}
-        onClose={() => setIsCmsModalOpen(false)}
-        siteSettings={siteSettings}
-        cmsProjects={cmsProjects}
-        cmsArticles={cmsArticles}
-      />
-
-      {/* Speaking & Project Modals */}
-
+      {/* Speaking Modal */}
       <SpeakingReaderModal
         item={activeSpeakingItem}
         onClose={() => setActiveSpeakingItem(null)}
         onBookTopic={(topicTitle) => handleInquireWithContext(topicTitle, 'Keynote Speaking')}
-      />
-
-      <AddProjectModal
-        isOpen={isAddProjectOpen}
-        onClose={() => setIsAddProjectOpen(false)}
-        onAddProject={(newProj) => setLocalProjects((prev) => [newProj, ...prev])}
       />
     </div>
   );

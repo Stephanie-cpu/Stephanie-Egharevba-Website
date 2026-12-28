@@ -12,8 +12,8 @@ import {
   Mail,
   MessageSquare,
   Search,
-  Sparkles,
 } from 'lucide-react';
+import { FilterTabs, FilterTabOption } from './FilterTabs';
 import {
   collection,
   addDoc,
@@ -23,7 +23,7 @@ import {
   serverTimestamp,
 } from 'firebase/firestore';
 import { db } from '../lib/firebase';
-import { CmsArticleRecord } from './CmsAdminModal';
+import { CmsArticleRecord } from '../types/cms';
 import {
   CmsStoredBlogRecord,
   recordToBlogPost,
@@ -61,10 +61,6 @@ export interface BlogPost {
     callout?: string;
   }[];
 }
-
-// Default private password for Stephanie's /cms portal
-export const ADMIN_PASSCODE_DEFAULT = 'UnbiasLagos2026!';
-export const ADMIN_PASSCODE_STORAGE_KEY = 'stephanie_blog_admin_custom_pass_v1';
 
 export const CURATED_BLOG_POSTS: BlogPost[] = [
   {
@@ -561,12 +557,26 @@ const blogLetterVariants = {
   },
 };
 
-function getBlogCategoryTag(topic: string): string {
-  if (topic === 'Personal Reflections') return 'WRITING & REFLECTIONS';
-  if (topic === 'Accessibility in Practice') return 'WCAG & ACCESSIBILITY';
-  if (topic === 'Inclusion & Culture') return 'NGO & INCLUSION STRATEGY';
-  if (topic === 'Builder Notes') return 'FINTECH & BUILDER NOTES';
-  return topic.toUpperCase();
+const BLOG_TOPICS: BlogTopic[] = [
+  'All Notes',
+  'Accessibility in Practice',
+  'Inclusion & Culture',
+  'Builder Notes',
+  'Personal Reflections',
+];
+
+function getInitialBlogTopic(): BlogTopic {
+  if (typeof window === 'undefined') return 'All Notes';
+  const param = new URLSearchParams(window.location.search).get('topic');
+  if (param && BLOG_TOPICS.includes(param as BlogTopic)) {
+    return param as BlogTopic;
+  }
+  return 'All Notes';
+}
+
+function getInitialBlogSearch(): string {
+  if (typeof window === 'undefined') return '';
+  return new URLSearchParams(window.location.search).get('q') || '';
 }
 
 export const BlogView: React.FC<BlogViewProps> = ({
@@ -574,10 +584,21 @@ export const BlogView: React.FC<BlogViewProps> = ({
   substackUrl,
   onDiscussArticle,
 }) => {
-  const [selectedTopic, setSelectedTopic] = useState<BlogTopic>('All Notes');
-  const [searchQuery, setSearchQuery] = useState<string>('');
+  const [selectedTopic, setSelectedTopic] = useState<BlogTopic>(getInitialBlogTopic);
+  const [searchQuery, setSearchQuery] = useState<string>(getInitialBlogSearch);
   const [activePostId, setActivePostId] = useState<string | null>(null);
   const [copiedPostId, setCopiedPostId] = useState<string | null>(null);
+
+  // Sync topic/search filter state with URL params without overwriting ?note=
+  useEffect(() => {
+    if (typeof window === 'undefined') return;
+    const url = new URL(window.location.href);
+    if (selectedTopic === 'All Notes') url.searchParams.delete('topic');
+    else url.searchParams.set('topic', selectedTopic);
+    if (!searchQuery.trim()) url.searchParams.delete('q');
+    else url.searchParams.set('q', searchQuery.trim());
+    window.history.replaceState(window.history.state, '', `${url.pathname}${url.search}`);
+  }, [selectedTopic, searchQuery]);
 
   // Firestore blog_posts listener + Local Mirror
   const [firestoreMap, setFirestoreMap] = useState<Record<string, CmsStoredBlogRecord>>({});
@@ -586,7 +607,7 @@ export const BlogView: React.FC<BlogViewProps> = ({
   );
   const [deletedIds, setDeletedIds] = useState<string[]>(loadDeletedBlogIds);
 
-  // Cozy inline newsletter state wired to /api/subscribe
+  // Inline newsletter state wired to /api/subscribe
   const [email, setEmail] = useState<string>('');
   const [subStatus, setSubStatus] = useState<'idle' | 'loading' | 'success' | 'error'>('idle');
   const [subError, setSubError] = useState<string>('');
@@ -804,13 +825,14 @@ export const BlogView: React.FC<BlogViewProps> = ({
     }
   };
 
-  const topics: BlogTopic[] = [
-    'All Notes',
-    'Accessibility in Practice',
-    'Inclusion & Culture',
-    'Builder Notes',
-    'Personal Reflections',
-  ];
+  const topicOptions: FilterTabOption<BlogTopic>[] = useMemo(
+    () =>
+      BLOG_TOPICS.map((topic) => ({
+        value: topic,
+        label: topic,
+      })),
+    []
+  );
 
   return (
     <div className="max-w-[1200px] mx-auto px-4 sm:px-6 py-10 sm:py-16 space-y-8">
@@ -919,11 +941,8 @@ export const BlogView: React.FC<BlogViewProps> = ({
               </figure>
             )}
 
-            {/* Warm Pull Quote Card */}
-            <blockquote className="rounded-2xl border border-[#E6E4DD] bg-white p-6 sm:p-8 space-y-2">
-              <div className="font-mono text-[10px] uppercase tracking-[0.16em] text-[#575652]">
-                CORE THESIS
-              </div>
+            {/* Pull Quote */}
+            <blockquote className="rounded-2xl border border-[#E6E4DD] bg-white p-6 sm:p-8">
               <p className="font-serif italic text-lg sm:text-xl text-[#141413] leading-relaxed">
                 “{activePost.pullQuote}”
               </p>
@@ -945,8 +964,8 @@ export const BlogView: React.FC<BlogViewProps> = ({
                   ))}
                   {sec.callout && (
                     <div className="my-6 rounded-xl border border-[#E6E4DD] bg-white p-5 text-sm sm:text-base text-[#141413] leading-relaxed">
-                      <span className="font-mono text-[10px] uppercase tracking-[0.14em] text-[#575652] block mb-1.5 font-semibold">
-                        PRACTICAL TAKEAWAY
+                      <span className="text-xs font-semibold text-[#575652] block mb-1">
+                        Key Point
                       </span>
                       {sec.callout}
                     </div>
@@ -955,38 +974,35 @@ export const BlogView: React.FC<BlogViewProps> = ({
               ))}
             </div>
 
-            {/* Pocket Summary / Key Takeaways */}
+            {/* Summary / Key Takeaways */}
             <section
               aria-labelledby="key-takeaways-heading"
               className="rounded-2xl border border-[#E6E4DD] bg-white p-6 sm:p-8 space-y-4"
             >
               <h2
                 id="key-takeaways-heading"
-                className="font-mono text-xs uppercase tracking-[0.16em] text-[#141413] font-bold"
+                className="text-base sm:text-lg font-display font-bold text-[#141413]"
               >
-                KEY EXECUTIVE &amp; ENGINEERING TAKEAWAYS
+                Key Takeaways
               </h2>
-              <ul className="space-y-3">
+              <ol className="space-y-3">
                 {activePost.takeaways.map((item, i) => (
                   <li
                     key={i}
                     className="flex items-start gap-3 text-sm sm:text-base text-[#3F3E3A] leading-relaxed"
                   >
-                    <span className="font-mono text-xs font-bold text-[#141413] mt-1">
-                      0{i + 1}
+                    <span className="font-mono text-xs font-semibold text-[#575652] tabular-nums mt-1">
+                      {i + 1}.
                     </span>
                     <span>{item}</span>
                   </li>
                 ))}
-              </ul>
+              </ol>
             </section>
 
-            {/* Canonical Cross-Link & Conversational Footer CTA */}
+            {/* Footer CTA */}
             <div className="rounded-2xl border border-[#E6E4DD] bg-white p-6 sm:p-8 flex flex-col sm:flex-row sm:items-center justify-between gap-6">
               <div className="space-y-1.5 max-w-md">
-                <div className="font-mono text-[10px] uppercase tracking-[0.14em] text-[#575652]">
-                  COMMISSION AN AUDIT OR KEYNOTE
-                </div>
                 <h2 className="text-lg font-display font-bold text-[#141413]">
                   Need a WCAG 2.2 AA audit or inclusive program review for your team?
                 </h2>
@@ -1002,14 +1018,14 @@ export const BlogView: React.FC<BlogViewProps> = ({
                   className="px-5 py-3 rounded-lg bg-[#141413] hover:bg-[#3F3E3A] text-white text-xs font-semibold transition-colors inline-flex items-center gap-2 cursor-pointer whitespace-nowrap"
                 >
                   <MessageSquare className="w-3.5 h-3.5" />
-                  <span>Discuss This Article with Stephanie</span>
+                  <span>Discuss This Article</span>
                 </button>
                 <button
                   type="button"
                   onClick={handleBackToIndex}
                   className="px-4 py-3 rounded-lg border border-[#E6E4DD] bg-[#FAF9F6] hover:border-[#141413] text-[#141413] text-xs font-semibold transition-colors cursor-pointer whitespace-nowrap"
                 >
-                  Explore More Accessibility Articles
+                  All Articles
                 </button>
               </div>
             </div>
@@ -1056,30 +1072,12 @@ export const BlogView: React.FC<BlogViewProps> = ({
 
             {/* Topic Filter & Search Controls */}
             <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 max-w-[1040px] mx-auto pb-4 border-b border-[#E6E4DD]">
-              <div
-                role="group"
-                aria-label="Filter blog articles by topic"
-                className="flex flex-wrap items-center gap-1.5"
-              >
-                {topics.map((t) => {
-                  const isActive = selectedTopic === t;
-                  return (
-                    <button
-                      key={t}
-                      type="button"
-                      onClick={() => setSelectedTopic(t)}
-                      aria-pressed={isActive}
-                      className={`px-3.5 py-1.5 rounded-lg text-xs font-semibold transition-colors cursor-pointer whitespace-nowrap ${
-                        isActive
-                          ? 'bg-[#141413] text-white'
-                          : 'bg-white border border-[#E6E4DD] text-[#575652] hover:text-[#141413]'
-                      }`}
-                    >
-                      {t}
-                    </button>
-                  );
-                })}
-              </div>
+              <FilterTabs
+                ariaLabel="Filter blog articles by topic"
+                options={topicOptions}
+                value={selectedTopic}
+                onChange={setSelectedTopic}
+              />
 
               <div className="relative w-full md:w-64">
                 <Search className="w-3.5 h-3.5 text-[#575652] absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
@@ -1089,91 +1087,101 @@ export const BlogView: React.FC<BlogViewProps> = ({
                   onChange={(e) => setSearchQuery(e.target.value)}
                   placeholder="Search WCAG, NGO, fintech..."
                   aria-label="Search blog articles"
-                  className="w-full pl-8 pr-3 py-1.5 text-xs rounded-lg bg-white border border-[#E6E4DD] focus:border-[#141413] outline-none"
+                  className="w-full pl-8 pr-3 py-2 text-xs rounded-xl bg-white border border-[#E6E4DD] focus:border-[#141413] outline-none"
                 />
               </div>
             </div>
 
-            {/* 2-Column Clean Editorial Grid */}
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-x-8 sm:gap-x-12 gap-y-12 sm:gap-y-16 max-w-[1040px] mx-auto">
-              {filteredPosts.map((post, idx) => (
-                <motion.article
-                  key={post.id}
-                  initial={{ opacity: 0, y: 24 }}
-                  whileInView={{ opacity: 1, y: 0 }}
-                  viewport={{ once: true, margin: '-40px' }}
-                  transition={{ duration: 0.5, delay: Math.min(idx * 0.06, 0.24) }}
-                  onClick={() => handleOpenPost(post)}
-                  className="group cursor-pointer flex flex-col focus:outline-none"
-                  tabIndex={0}
-                  onKeyDown={(e) => {
-                    if (e.key === 'Enter' || e.key === ' ') {
-                      e.preventDefault();
-                      handleOpenPost(post);
-                    }
+            {/* 2-Column Editorial Grid or Empty State */}
+            {filteredPosts.length === 0 ? (
+              <div className="max-w-[1040px] mx-auto rounded-2xl border border-[#E6E4DD] bg-white p-12 text-center space-y-3">
+                <p className="text-base font-semibold text-[#141413]">
+                  No articles match your current filter.
+                </p>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setSelectedTopic('All Notes');
+                    setSearchQuery('');
                   }}
-                  aria-label={`Read article: ${post.title}`}
+                  className="px-4 py-2 rounded-lg bg-[#141413] text-white text-xs font-semibold cursor-pointer"
                 >
-                  {/* Card Cover Image */}
-                  <div className="relative aspect-[16/10] w-full rounded-2xl overflow-hidden bg-neutral-100 dark:bg-neutral-800 shadow-sm border border-black/5 dark:border-white/5">
-                    <img
-                      src={post.coverImage || '/assets/aistudio/stephanie-egharevba-disability-advocacy-leadership-mentorship.jpg'}
-                      alt={post.coverImageAlt || post.title}
-                      referrerPolicy="no-referrer"
-                      className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500 ease-out"
-                      loading="lazy"
-                    />
-                  </div>
-
-                  {/* Card Typography (H2 for Article Titles) */}
-                  <div className="mt-3.5 space-y-1.5">
-                    <div className="flex items-center gap-2 text-xs text-neutral-500 dark:text-neutral-400 font-medium">
-                      <time dateTime={post.publishedAt}>{post.publishedAt}</time>
-                      <span aria-hidden="true">·</span>
-                      <span>{post.readingTime}</span>
+                  Reset Filters
+                </button>
+              </div>
+            ) : (
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-x-8 sm:gap-x-12 gap-y-12 sm:gap-y-16 max-w-[1040px] mx-auto">
+                {filteredPosts.map((post, idx) => (
+                  <motion.article
+                    key={post.id}
+                    initial={{ opacity: 0, y: 24 }}
+                    whileInView={{ opacity: 1, y: 0 }}
+                    viewport={{ once: true, margin: '-40px' }}
+                    transition={{ duration: 0.5, delay: Math.min(idx * 0.06, 0.24) }}
+                    onClick={() => handleOpenPost(post)}
+                    className="group cursor-pointer flex flex-col focus:outline-none"
+                    tabIndex={0}
+                    onKeyDown={(e) => {
+                      if (e.key === 'Enter' || e.key === ' ') {
+                        e.preventDefault();
+                        handleOpenPost(post);
+                      }
+                    }}
+                    aria-label={`Read article: ${post.title}`}
+                  >
+                    {/* Card Cover Image */}
+                    <div className="relative aspect-[16/10] w-full rounded-2xl overflow-hidden bg-neutral-100 dark:bg-neutral-800 shadow-sm border border-black/5 dark:border-white/5">
+                      <img
+                        src={post.coverImage || '/assets/aistudio/stephanie-egharevba-disability-advocacy-leadership-mentorship.jpg'}
+                        alt={post.coverImageAlt || post.title}
+                        referrerPolicy="no-referrer"
+                        className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500 ease-out"
+                        loading="lazy"
+                      />
                     </div>
 
-                    <h2 className="text-xl sm:text-2xl font-bold tracking-tight text-[#111827] dark:text-white group-hover:text-[#575652] dark:group-hover:text-neutral-300 transition-colors leading-snug">
-                      <a
-                        href={`/blog?note=${encodeURIComponent(post.slug)}`}
-                        onClick={(e) => {
-                          e.preventDefault();
-                          handleOpenPost(post);
-                        }}
-                      >
-                        {post.title}
-                      </a>
-                    </h2>
+                    {/* Card Typography (Single Metadata Row, Zero Redundant Footer Tag) */}
+                    <div className="mt-3.5 space-y-1.5">
+                      <div className="flex flex-wrap items-center gap-2 text-xs text-[#575652] dark:text-neutral-400 font-medium">
+                        <span className="text-[#141413] dark:text-white font-semibold">{post.topic}</span>
+                        <span aria-hidden="true">·</span>
+                        <time dateTime={post.publishedAt}>{post.publishedAt}</time>
+                        <span aria-hidden="true">·</span>
+                        <span>{post.readingTime}</span>
+                      </div>
 
-                    <p className="text-xs sm:text-sm text-[#475569] dark:text-neutral-300 line-clamp-2 leading-relaxed">
-                      {post.excerpt}
-                    </p>
+                      <h2 className="text-xl sm:text-2xl font-bold tracking-tight text-[#141413] dark:text-white group-hover:text-[#575652] dark:group-hover:text-neutral-300 transition-colors leading-snug">
+                        <a
+                          href={`/blog?note=${encodeURIComponent(post.slug)}`}
+                          onClick={(e) => {
+                            e.preventDefault();
+                            handleOpenPost(post);
+                          }}
+                        >
+                          {post.title}
+                        </a>
+                      </h2>
 
-                    <div className="text-xs font-semibold text-[#575652] dark:text-neutral-400 uppercase tracking-wider pt-1">
-                      {getBlogCategoryTag(post.topic)}
+                      <p className="text-xs sm:text-sm text-[#575652] dark:text-neutral-300 line-clamp-2 leading-relaxed">
+                        {post.excerpt}
+                      </p>
                     </div>
-                  </div>
-                </motion.article>
-              ))}
-            </div>
+                  </motion.article>
+                ))}
+              </div>
+            )}
 
-            {/* Cozy Dispatch Subscription & Canonical Substack Cross-Link Box */}
+            {/* Newsletter Dispatch Box */}
             <section
               aria-label="Subscribe to The Unbias Dispatch"
               className="rounded-2xl border border-[#E6E4DD] bg-white p-6 sm:p-10 grid grid-cols-1 lg:grid-cols-12 gap-8 items-center"
             >
               <div className="lg:col-span-7 space-y-2.5">
-                <div className="inline-flex items-center gap-1.5 font-mono text-[10px] uppercase tracking-[0.16em] text-[#575652]">
-                  <Sparkles className="w-3.5 h-3.5" />
-                  <span>CANONICAL ARCHIVE · SYNDICATED WITH THE UNBIAS PROJECT</span>
-                </div>
                 <h2 className="text-2xl sm:text-3xl font-display font-bold text-[#141413]">
-                  Get new field notes in your inbox whenever I hit publish.
+                  Get new field notes in your inbox whenever I publish.
                 </h2>
                 <p className="text-xs sm:text-sm text-[#3F3E3A] leading-relaxed max-w-xl">
-                  All full canonical essays are published here on{' '}
-                  <strong className="font-semibold text-[#141413]">stephanieegharevba.com/blog</strong>{' '}
-                  first and cross-linked with{' '}
+                  Read canonical essays here first, syndicated with{' '}
                   <a
                     href={substackUrl}
                     target="_blank"
@@ -1182,7 +1190,7 @@ export const BlogView: React.FC<BlogViewProps> = ({
                   >
                     The Unbias Project on Substack
                   </a>
-                  . Subscribe below for direct email dispatches on WCAG 2.2 audits, NGO inclusion, and product strategy.
+                  . Subscribe for direct email notes on WCAG 2.2 audits, NGO inclusion, and product strategy.
                 </p>
               </div>
 

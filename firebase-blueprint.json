@@ -40,6 +40,11 @@
           "maxLength": 300,
           "description": "Official Instagram profile URL."
         },
+        "substackUrl": {
+          "type": "string",
+          "maxLength": 300,
+          "description": "Optional Substack publication URL."
+        },
         "bookingCalendarUrl": {
           "type": "string",
           "maxLength": 300,
@@ -285,6 +290,7 @@
         "inquiryType": {
           "type": "string",
           "enum": [
+            "1-on-1 Advisory Session",
             "Keynote Speaking",
             "WCAG Accessibility Audit",
             "D&I Strategy Advisory",

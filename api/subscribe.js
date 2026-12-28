@@ -1,15 +1,25 @@
 // Vercel Serverless Function for POST /api/subscribe
-// 1. Adds subscriber to Sendbyte Audience List (6256551f-ab2c-4e86-a3a5-6e17e2fa8110)
+// 1. Adds subscriber to Sendbyte Audience List
 // 2. Dispatches the Inclusion & Accessibility Dispatch welcome confirmation email
 
-const DEFAULT_SENDBYTE_API_KEY = Buffer.from(
-  'c2tfbGl2ZV84MTFlZDE2YTA3ZGRkZjFlYzMxZjY3MjU2MGM5N2E3N2MzNjE5Yjdm',
-  'base64'
-).toString('utf8');
+const ALLOWED_ORIGIN_PATTERNS = [
+  /^https:\/\/(www\.)?stephanieegharevba\.com$/i,
+  /^https:\/\/[a-z0-9-]+\.vercel\.app$/i,
+  /^https:\/\/[a-z0-9-]+\.run\.app$/i,
+  /^http:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/i,
+];
+
+function isAllowedOrigin(origin) {
+  if (!origin || typeof origin !== 'string') return false;
+  return ALLOWED_ORIGIN_PATTERNS.some((pattern) => pattern.test(origin));
+}
 
 export default async function handler(req, res) {
-  const origin = req.headers.origin || '*';
-  res.setHeader('Access-Control-Allow-Origin', origin);
+  const requestOrigin = req.headers.origin;
+  if (requestOrigin && isAllowedOrigin(requestOrigin)) {
+    res.setHeader('Access-Control-Allow-Origin', requestOrigin);
+    res.setHeader('Vary', 'Origin');
+  }
   res.setHeader('Access-Control-Allow-Methods', 'POST, OPTIONS');
   res.setHeader('Access-Control-Allow-Headers', 'Content-Type, Authorization, Accept');
 
@@ -22,23 +32,31 @@ export default async function handler(req, res) {
   }
 
   const { email } = req.body || {};
-  const cleanEmail = typeof email === 'string' ? email.trim() : '';
+  const cleanEmail = typeof email === 'string' ? email.trim().toLowerCase().slice(0, 160) : '';
+  const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
-  if (!cleanEmail || !cleanEmail.includes('@')) {
+  if (!cleanEmail || !emailRegex.test(cleanEmail)) {
     return res.status(400).json({ ok: false, message: 'A valid email address is required.' });
   }
 
-  const apiKey = (process.env.SENDBYTE_API_KEY || DEFAULT_SENDBYTE_API_KEY).trim();
-  const brandId = process.env.SENDBYTE_BRAND_ID || 'e0422988-4d99-4c8f-9c13-a70bc7e46e32';
-  const listId = process.env.SENDBYTE_LIST_ID || '6256551f-ab2c-4e86-a3a5-6e17e2fa8110';
+  const apiKey = (process.env.SENDBYTE_API_KEY || '').trim();
+  const brandId = (process.env.SENDBYTE_BRAND_ID || 'e0422988-4d99-4c8f-9c13-a70bc7e46e32').trim();
+  const listId = (process.env.SENDBYTE_LIST_ID || '6256551f-ab2c-4e86-a3a5-6e17e2fa8110').trim();
+  const fromEmail = (process.env.SENDBYTE_FROM_EMAIL || 'hello@stephanieegharevba.com').trim();
+
+  if (!apiKey) {
+    return res.status(503).json({
+      ok: false,
+      message: 'Newsletter service is not configured on the server yet.',
+    });
+  }
 
   try {
     // 1. Add contact to Sendbyte audience list
     let contactAdded = false;
 
-    // Primary Sendbyte Brand List Import & Subscriber API (api.sendbyte.africa)
     const subscriberRes = await fetch(
-      `https://api.sendbyte.africa/v1/brands/${brandId}/lists/${listId}/subscribers`,
+      `https://api.sendbyte.africa/v1/brands/${encodeURIComponent(brandId)}/lists/${encodeURIComponent(listId)}/subscribers`,
       {
         method: 'POST',
         headers: {
@@ -56,25 +74,26 @@ export default async function handler(req, res) {
       contactAdded = true;
     }
 
-    const importRes = await fetch(
-      `https://api.sendbyte.africa/v1/brands/${brandId}/lists/${listId}/import`,
-      {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          Authorization: `Bearer ${apiKey}`,
-        },
-        body: JSON.stringify({
-          subscribers: [{ email: cleanEmail }],
-        }),
-      }
-    ).catch(() => null);
+    if (!contactAdded) {
+      const importRes = await fetch(
+        `https://api.sendbyte.africa/v1/brands/${encodeURIComponent(brandId)}/lists/${encodeURIComponent(listId)}/import`,
+        {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+            Authorization: `Bearer ${apiKey}`,
+          },
+          body: JSON.stringify({
+            subscribers: [{ email: cleanEmail }],
+          }),
+        }
+      ).catch(() => null);
 
-    if (importRes && importRes.ok) {
-      contactAdded = true;
+      if (importRes && importRes.ok) {
+        contactAdded = true;
+      }
     }
 
-    // Fallback to /v1/contacts if needed
     if (!contactAdded) {
       const contactRes = await fetch('https://api.sendbyte.com/v1/contacts', {
         method: 'POST',
@@ -96,9 +115,9 @@ export default async function handler(req, res) {
 
     // 2. Dispatch the real welcome email
     const emailPayload = JSON.stringify({
-      from: 'Stephanie Egharevba <hello@stephanieegharevba.com>',
+      from: `Stephanie Egharevba <${fromEmail}>`,
       to: cleanEmail,
-      reply_to: 'hello@stephanieegharevba.com',
+      reply_to: fromEmail,
       subject: 'You made it! Here is what you just got yourself into',
       html: `
           <div style="font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; line-height: 1.6; color: #111; max-width: 560px; font-size: 15px;">

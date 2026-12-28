@@ -5,11 +5,6 @@ import { FieldValue } from 'firebase-admin/firestore';
 
 initializeApp();
 
-const DEFAULT_SENDBYTE_API_KEY = Buffer.from(
-  'c2tfbGl2ZV84MTFlZDE2YTA3ZGRkZjFlYzMxZjY3MjU2MGM5N2E3N2MzNjE5Yjdm',
-  'base64'
-).toString('utf8');
-
 const DEFAULT_BRAND_ID = 'e0422988-4d99-4c8f-9c13-a70bc7e46e32';
 const DEFAULT_LIST_ID = '6256551f-ab2c-4e86-a3a5-6e17e2fa8110';
 
@@ -52,7 +47,11 @@ export const onNewsletterSubscriberCreated = onDocumentCreated(
       return;
     }
 
-    const apiKey = (process.env.SENDBYTE_API_KEY || DEFAULT_SENDBYTE_API_KEY).trim();
+    const apiKey = (process.env.SENDBYTE_API_KEY || '').trim();
+    if (!apiKey) {
+      logger.error('SENDBYTE_API_KEY secret is not configured; cannot dispatch subscriber sync.');
+      return;
+    }
     const brandId = process.env.SENDBYTE_BRAND_ID || DEFAULT_BRAND_ID;
     const listId = process.env.SENDBYTE_LIST_ID || DEFAULT_LIST_ID;
 

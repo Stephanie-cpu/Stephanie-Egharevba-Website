@@ -5,12 +5,15 @@ import {
   ArrowRight,
   Check,
   Copy,
+  Download,
+  FileText,
+  Film,
   Grid,
   Pause,
   Play,
-  Sparkles,
   X
 } from 'lucide-react';
+import { downloadSpeakerMediaKitOnePager } from '../lib/mediaKitDownload';
 import {
   ALL_KINETIC_PHOTOS,
   KINETIC_ADVISORY_PHOTOS,
@@ -48,6 +51,13 @@ export const PhotoGalleryPressKit: React.FC<PhotoGalleryPressKitProps> = ({
   const [selectedPhoto, setSelectedPhoto] = useState<KineticGalleryItem | null>(null);
   const [copiedBio, setCopiedBio] = useState<boolean>(false);
   const [copiedHtml, setCopiedHtml] = useState<boolean>(false);
+  const [downloadedKit, setDownloadedKit] = useState<boolean>(false);
+
+  const handleDownloadOnePager = () => {
+    downloadSpeakerMediaKitOnePager();
+    setDownloadedKit(true);
+    setTimeout(() => setDownloadedKit(false), 3000);
+  };
 
   const allPhotos: KineticGalleryItem[] = ALL_KINETIC_PHOTOS;
 
@@ -91,18 +101,32 @@ export const PhotoGalleryPressKit: React.FC<PhotoGalleryPressKitProps> = ({
 
   return (
     <div className="space-y-12">
-      {/* Minimalist Controls Bar + H1 */}
+      {/* Controls Bar + H1 */}
       <div className="flex flex-wrap items-end justify-between gap-4 border-b border-[#E6E4DD] pb-6">
-        <div className="space-y-1.5">
-          <div className="text-xs font-mono text-[#575652]">
-            OFFICIAL PRESS ASSETS · STAGE PHOTOGRAPHY &amp; SPEAKER KIT
-          </div>
+        <div>
           <h1 className="text-2xl sm:text-3xl font-display font-bold tracking-tight text-[#141413]">
             Speaker Media Kit &amp; Press Gallery
           </h1>
         </div>
 
-        <div className="flex items-center gap-2">
+        <div className="flex flex-wrap items-center gap-2">
+          <button
+            type="button"
+            onClick={handleDownloadOnePager}
+            className="px-3.5 py-2 rounded-xl text-xs font-semibold flex items-center gap-2 bg-[#141413] text-white hover:bg-[#3F3E3A] transition-colors cursor-pointer"
+          >
+            {downloadedKit ? (
+              <>
+                <Check className="w-3.5 h-3.5 text-emerald-400" />
+                <span>One-Pager Downloaded</span>
+              </>
+            ) : (
+              <>
+                <Download className="w-3.5 h-3.5" />
+                <span>Download Media Kit &amp; Fee One-Pager</span>
+              </>
+            )}
+          </button>
           {viewMode === 'kinetic' && (
             <button
               type="button"
@@ -140,7 +164,7 @@ export const PhotoGalleryPressKit: React.FC<PhotoGalleryPressKitProps> = ({
                   : 'text-[#575652]'
               }`}
             >
-              <Sparkles className="w-3.5 h-3.5" />
+              <Film className="w-3.5 h-3.5" />
               <span>Motion</span>
             </button>
 
@@ -275,30 +299,27 @@ export const PhotoGalleryPressKit: React.FC<PhotoGalleryPressKitProps> = ({
         </div>
       )}
 
-      {/* Official Speaker Bio & Partner Backlink Attribution Kit (Phase 4 Backlink Builder) */}
+      {/* Official Speaker Bio & Partner Backlink Attribution Kit */}
       <section
         aria-labelledby="press-attribution-heading"
-        className="rounded-2xl border border-[#E6E4DD] bg-white p-6 sm:p-8 space-y-6"
+        className="border-t border-[#E6E4DD] pt-10 space-y-6"
       >
         <div className="space-y-1.5">
-          <div className="font-mono text-[11px] uppercase tracking-[0.12em] text-[#575652] font-semibold">
-            FOR CONFERENCE ORGANIZERS, PODCAST HOSTS &amp; MEDIA PARTNERS
-          </div>
           <h2
             id="press-attribution-heading"
             className="text-xl sm:text-2xl font-display font-bold text-[#141413]"
           >
-            Official Speaker Bio &amp; Canonical Website Attribution
+            Official Speaker Bio &amp; Partner Attribution
           </h2>
           <p className="text-xs sm:text-sm text-[#575652] max-w-2xl leading-relaxed">
-            Featuring Stephanie Egharevba on an upcoming conference agenda (such as Inclusive Africa, Sessionize, or TechCabal), podcast episode, or partner directory? Use the approved 100-word speaker bio and canonical backlink snippet below.
+            Copy the approved 100-word conference bio or HTML attribution snippet below.
           </p>
         </div>
 
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
           {/* Approved 100-Word Speaker Bio */}
-          <div className="rounded-xl border border-[#E6E4DD] bg-[#FAF9F6] p-5 flex flex-col justify-between space-y-4">
-            <div className="space-y-2">
+          <div className="rounded-2xl border border-[#E6E4DD] bg-white p-5 sm:p-6 flex flex-col justify-between space-y-4">
+            <div className="space-y-2.5">
               <div className="flex items-center justify-between gap-2">
                 <h3 className="text-sm font-display font-bold text-[#141413]">
                   Approved 100-Word Speaker Bio
@@ -310,7 +331,7 @@ export const PhotoGalleryPressKit: React.FC<PhotoGalleryPressKitProps> = ({
                     setCopiedBio(true);
                     setTimeout(() => setCopiedBio(false), 2400);
                   }}
-                  className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-white border border-[#E6E4DD] hover:border-[#141413] text-xs font-semibold text-[#141413] cursor-pointer"
+                  className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-[#FAF9F6] border border-[#E6E4DD] hover:border-[#141413] text-xs font-semibold text-[#141413] cursor-pointer"
                 >
                   {copiedBio ? (
                     <>
@@ -320,7 +341,7 @@ export const PhotoGalleryPressKit: React.FC<PhotoGalleryPressKitProps> = ({
                   ) : (
                     <>
                       <Copy className="w-3.5 h-3.5 text-[#141413]" />
-                      <span>Copy Bio Text</span>
+                      <span>Copy Bio</span>
                     </>
                   )}
                 </button>
@@ -332,11 +353,11 @@ export const PhotoGalleryPressKit: React.FC<PhotoGalleryPressKitProps> = ({
           </div>
 
           {/* Canonical HTML Attribution Snippet */}
-          <div className="rounded-xl border border-[#E6E4DD] bg-[#FAF9F6] p-5 flex flex-col justify-between space-y-4">
-            <div className="space-y-2">
+          <div className="rounded-2xl border border-[#E6E4DD] bg-white p-5 sm:p-6 flex flex-col justify-between space-y-4">
+            <div className="space-y-2.5">
               <div className="flex items-center justify-between gap-2">
                 <h3 className="text-sm font-display font-bold text-[#141413]">
-                  Partner &amp; Show-Notes Backlink Snippet (HTML)
+                  Show-Notes Backlink Snippet (HTML)
                 </h3>
                 <button
                   type="button"
@@ -345,7 +366,7 @@ export const PhotoGalleryPressKit: React.FC<PhotoGalleryPressKitProps> = ({
                     setCopiedHtml(true);
                     setTimeout(() => setCopiedHtml(false), 2400);
                   }}
-                  className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-white border border-[#E6E4DD] hover:border-[#141413] text-xs font-semibold text-[#141413] cursor-pointer"
+                  className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-[#FAF9F6] border border-[#E6E4DD] hover:border-[#141413] text-xs font-semibold text-[#141413] cursor-pointer"
                 >
                   {copiedHtml ? (
                     <>
@@ -355,16 +376,48 @@ export const PhotoGalleryPressKit: React.FC<PhotoGalleryPressKitProps> = ({
                   ) : (
                     <>
                       <Copy className="w-3.5 h-3.5 text-[#141413]" />
-                      <span>Copy HTML Link</span>
+                      <span>Copy HTML</span>
                     </>
                   )}
                 </button>
               </div>
-              <pre className="text-[11px] font-mono text-[#272725] bg-white border border-[#E6E4DD] rounded-lg p-3 overflow-x-auto whitespace-pre-wrap">
+              <pre className="text-[11px] font-mono text-[#272725] bg-[#FAF9F6] border border-[#E6E4DD] rounded-xl p-3 overflow-x-auto whitespace-pre-wrap">
                 {OFFICIAL_HTML_BACKLINK}
               </pre>
             </div>
           </div>
+        </div>
+
+        <div className="rounded-2xl border border-[#E6E4DD] bg-white p-5 sm:p-6 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+          <div className="space-y-1">
+            <div className="inline-flex items-center gap-1.5 text-xs font-medium text-[#575652]">
+              <FileText className="w-3.5 h-3.5 text-[#141413]" />
+              <span>Speaker Packet</span>
+            </div>
+            <h3 className="text-sm sm:text-base font-display font-bold text-[#141413]">
+              2026 Speaking Topics, Engagement Tiers &amp; Fee Guide One-Pager
+            </h3>
+            <p className="text-xs text-[#3F3E3A] max-w-2xl">
+              Includes approved bio, core keynote tracks, corporate and NGO engagement tiers, and booking links.
+            </p>
+          </div>
+          <button
+            type="button"
+            onClick={handleDownloadOnePager}
+            className="shrink-0 inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl bg-[#141413] hover:bg-[#3F3E3A] text-white text-xs font-semibold transition-colors cursor-pointer"
+          >
+            {downloadedKit ? (
+              <>
+                <Check className="w-3.5 h-3.5 text-emerald-400" />
+                <span>Downloaded One-Pager</span>
+              </>
+            ) : (
+              <>
+                <Download className="w-3.5 h-3.5" />
+                <span>Download One-Pager</span>
+              </>
+            )}
+          </button>
         </div>
       </section>
 
