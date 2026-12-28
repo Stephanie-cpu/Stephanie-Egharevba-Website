@@ -34,7 +34,7 @@ function renderHeader(activeRoute: string): string {
     { label: 'Story & CV', href: '/story', isCurrent: activeRoute === '/story' || activeRoute === '/cv' },
     { label: 'Work', href: '/work', isCurrent: activeRoute === '/work' },
     { label: 'Speaking', href: '/speaking', isCurrent: activeRoute === '/speaking' },
-    { label: 'Books', href: '/?page=books', isCurrent: false },
+    { label: 'Resources', href: '/resources', isCurrent: activeRoute === '/resources' || activeRoute === '/books' },
     { label: 'Gallery', href: '/?page=gallery', isCurrent: false },
     { label: 'Enquiries', href: '/?page=contact', isCurrent: false },
   ];
@@ -479,10 +479,17 @@ const routes: RouteConfig[] = [
     renderContent: renderSpeakingContent,
   },
   {
+    path: '/resources',
+    title: 'Resources & Toolkits | Stephanie Egharevba',
+    description: 'Practical WCAG 2.2 engineering resources, books, and audit toolkits by Stephanie Egharevba: Code for Every Body and Accessibility Made Easy on Selar.',
+    canonical: 'https://www.stephanieegharevba.com/resources',
+    renderContent: renderHomeContent,
+  },
+  {
     path: '/books',
-    title: 'Accessibility Books & Toolkits | Stephanie Egharevba',
-    description: 'Practical WCAG 2.2 engineering books and audit toolkits by Stephanie Egharevba: Code for Every Body and Accessibility Made Easy on Selar.',
-    canonical: 'https://www.stephanieegharevba.com/books',
+    title: 'Resources & Toolkits | Stephanie Egharevba',
+    description: 'Practical WCAG 2.2 engineering resources, books, and audit toolkits by Stephanie Egharevba: Code for Every Body and Accessibility Made Easy on Selar.',
+    canonical: 'https://www.stephanieegharevba.com/resources',
     renderContent: renderHomeContent,
   },
   {

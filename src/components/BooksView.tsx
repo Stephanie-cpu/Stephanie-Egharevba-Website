@@ -44,7 +44,7 @@ export function BooksView({ reduceMotion = false }: BooksViewProps) {
     >
       <header className="border-b border-[#E6E4DD] pb-6">
         <h1 className="text-3xl sm:text-4xl md:text-5xl font-display font-bold tracking-tight text-[#141413]">
-          Books &amp; Toolkits
+          Resources
         </h1>
       </header>
 

@@ -90,7 +90,14 @@ function getInitialPage(): PageId {
   if (pageParam === 'cv' || pageParam === 'story' || path === '/story' || path === '/cv') return 'cv';
   if (pageParam === 'work' || path === '/work') return 'work';
   if (pageParam === 'speaking' || path === '/speaking') return 'speaking';
-  if (pageParam === 'books' || path === '/books') return 'books';
+  if (
+    pageParam === 'books' ||
+    pageParam === 'resources' ||
+    path === '/books' ||
+    path === '/resources'
+  ) {
+    return 'books';
+  }
   if (
     pageParam === 'cms' ||
     pageParam === 'admin' ||
@@ -408,13 +415,13 @@ export default function App() {
         path: '/speaking',
       },
       books: {
-        title: 'Accessibility Books & Toolkits | Stephanie Egharevba',
+        title: 'Resources & Toolkits | Stephanie Egharevba',
         description:
-          'Practical WCAG 2.2 engineering books and audit toolkits by Stephanie Egharevba: Code for Every Body and Accessibility Made Easy on Selar.',
+          'Practical WCAG 2.2 engineering resources, books, and audit toolkits by Stephanie Egharevba: Code for Every Body and Accessibility Made Easy on Selar.',
         keywords:
-          'Code for Every Body, Is Your Product Excluding 15% of Nigerians, Accessibility Made Easy Toolkit, WCAG 2.2 Starter Kit, Digital Accessibility Books',
+          'Code for Every Body, Is Your Product Excluding 15% of Nigerians, Accessibility Made Easy Toolkit, WCAG 2.2 Starter Kit, Digital Accessibility Resources',
         image: '/og_social_preview.jpg',
-        path: '/books',
+        path: '/resources',
       },
       gallery: {
         title: 'Speaker Media Kit & Photos | Stephanie Egharevba',
@@ -661,7 +668,7 @@ export default function App() {
         cv: '/cv',
         work: '/work',
         speaking: '/speaking',
-        books: '/books',
+        books: '/resources',
         gallery: '/gallery',
         contact: '/enquiries',
         impact: '/impact',

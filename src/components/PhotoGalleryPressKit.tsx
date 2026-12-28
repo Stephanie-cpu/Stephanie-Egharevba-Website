@@ -134,6 +134,8 @@ export const PhotoGalleryPressKit: React.FC<PhotoGalleryPressKitProps> = ({
       {viewMode === 'barrel' ? (
         <Gallery
           arrange={barrel()}
+          speed={0.3}
+          paused={Boolean(selectedPhoto)}
           aria-label="Stephanie Egharevba Press & Stage Collection"
           reduceMotion={reduceMotion}
         >

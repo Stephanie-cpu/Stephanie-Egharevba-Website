@@ -317,7 +317,7 @@ async function startServer() {
     <priority>0.9</priority>
   </url>
   <url>
-    <loc>https://www.stephanieegharevba.com/books</loc>
+    <loc>https://www.stephanieegharevba.com/resources</loc>
     <lastmod>${today}</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.9</priority>
@@ -660,8 +660,12 @@ async function startServer() {
       sendHtmlRoute(path.join(distPath, 'speaking/index.html'), res);
     });
 
+    app.get('/resources', (_req: Request, res: Response) => {
+      sendHtmlRoute(path.join(distPath, 'resources/index.html'), res);
+    });
+
     app.get('/books', (_req: Request, res: Response) => {
-      sendHtmlRoute(path.join(distPath, 'books/index.html'), res);
+      sendHtmlRoute(path.join(distPath, 'resources/index.html'), res);
     });
 
     app.get('/impact', (_req: Request, res: Response) => {
